@@ -1,12 +1,12 @@
 {
-    "name": "flute_ai",
-    "short_name": "flute_ai",
+    "name": "FluteLab",
+    "short_name": "FluteLab",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0E0E1A",
+    "theme_color": "#0E0E1A",
+    "description": "Flute practice tools: metronome, tuner, vibrato scanner, fingering chart and scales.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

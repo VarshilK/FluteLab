@@ -3,15 +3,15 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Flute AI needs microphone access for the tuner and vibrato scanner.</string>
+	<string>FluteLab needs microphone access for the tuner, vibrato scanner and scales practice.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Flute AI needs camera access to check your posture.</string>
+	<string>FluteLab needs camera access to check your posture.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Flute Ai</string>
+	<string>FluteLab</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -19,7 +19,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>flute_ai</string>
+	<string>FluteLab</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

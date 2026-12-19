@@ -1,4 +1,4 @@
-# Flute AI: audit and build plan
+# FluteLab: audit and build plan
 
 Audited 2026-12-19 at commit `a3b5d59` (`main`; `origin/development` is at the same commit). This was a source review. Flutter is not installed on the audit machine, so nothing was compiled, analyzed or run on a device.
 
@@ -6,18 +6,20 @@ Audited 2026-12-19 at commit `a3b5d59` (`main`; `origin/development` is at the s
 
 ## 1. Summary
 
-The UI shell is in place, but most of the features behind it are not real yet:
+Everything except Ask Your Coach now works without any AI model:
 
-| Feature | Today | Work needed |
+| Feature | At the audit | Now |
 |---|---|---|
-| Metronome | Visual and haptic only, no sound, timing drifts | New audio engine |
-| Tuner | **Random numbers**; never opens the mic | Real pitch detection |
-| Vibrato scanner | **Random numbers**; always says "Beautiful Vibrato" | Real analysis |
-| Fingering chart | UI works; **all 37 fingerings are wrong** | Replace the data |
-| Credits and settings | Credits and theme toggle work; nothing is saved | Expand, persist |
-| Scales practice | **Randomly graded** | Real note and timing detection |
-| Angle check | Camera preview only; no analysis | Build |
-| Ask your coach | Cannot work: invalid key and a shut-down model | Rebuild behind a server |
+| Metronome | No sound, timing drifted | Working |
+| Tuner | Random numbers | Working |
+| Vibrato scanner | Random numbers | Working |
+| Fingering chart | All 37 fingerings wrong | Corrected and checked against two published charts |
+| Credits and settings | Nothing saved | Working and saved |
+| Scales practice | Randomly graded | Working |
+| Angle check | Camera preview only | Beta, web only |
+| Ask your coach | Could not work | Not started; needs the server in section 7 |
+
+"Working" means tested with generated sounds and in one desktop browser. No real flute or phone has been tested yet. See [section 12](#12-change-log).
 
 **Central design choice:** code on the phone *measures* pitch, timing, vibrato and angles. The language model only *explains* those measurements and answers questions. Language models are not reliable at judging a few cents of pitch or a few degrees of angle from raw media, so they should never produce the score.
 
@@ -441,14 +443,17 @@ Each phase ends with something testable. Phases 2 and 5 can run in parallel afte
 - Correct fingering data, taken from the Woodwind Fingering Guide, cross-checked against a second published chart, and locked by tests.
 - Audio-clock metronome with a real click sound.
 - *Done when:* all 37 notes match both charts and the metronome meets its target.
+- *Status 2026-12-19:* built. Both charts match. The metronome still needs a timing check on phones.
 
 **Phase 2: real audio**
 - Mic capture, pitch engine, tuner, then vibrato.
 - *Done when:* pitch and vibrato targets pass on real phones.
+- *Status 2026-12-19:* built. Targets pass with generated sounds; real flutes and phones are untested.
 
 **Phase 3: scales practice**
 - Note detection, alignment, latency calibration, separate grading; fix the notation bugs (M1 to M3).
 - *Done when:* scale and timing targets pass.
+- *Status 2026-12-19:* built. Grading passes with generated performances; real playing is untested.
 
 **Phase 4: coach**
 - Server, App Check, limits, chat, lookup tools, practice summaries.
@@ -461,6 +466,7 @@ Each phase ends with something testable. Phases 2 and 5 can run in parallel afte
 - Guided setup, body landmarks, smoothing, "can't judge" states.
 - Show measured angles with gentle hints, labeled "beta". Do not show a pass/fail posture score yet.
 - *Done when:* angles meet the body-angle target against hand measurements.
+- *Status 2026-12-19:* web beta built, without the guided setup or elbow check. Phones and hand measurements are still to do.
 
 **MVP complete here.** Release only to a small test group until the review below is done.
 
@@ -527,15 +533,46 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 
 **Checked:** analysis has no errors or warnings (minor notices remain), all six tests pass, and web and Android release builds succeed on Flutter 3.50.3. Home and AI Training were viewed in a browser. Not checked: iPhone build, or any real phone.
 
+### 2026-12-19: new design and all tools that need no AI (uncommitted)
+
+**Design**
+- Renamed to FluteLab everywhere users see it, and in the Dart package and desktop projects. The phone app ID stays `com.varshilkaipu.fluteai`, and Android's internal `com.example.flute_ai` code namespace is unchanged.
+- New light and dark themes from one set of colors: icy blue in both, flat buttons, no gradients, glow or shadows. Tests check that text contrast is at least 4.5 to 1.
+- Removed emojis, page and card subtitles, founder bios, the "Built in" line, the em dash and Liquid Glass. Added Ryan Dennis as cofounder.
+- Wide screens get a side bar and two columns. Tabs keep their state. Tools open as full pages.
+- Added Inter and a small music-symbol font to the app, so ♯, ♭ and the clef look the same everywhere.
+
+**Tools**
+- **Metronome:** real accented click, 30 to 300 BPM, 2 to 6 beats, tap tempo. A whole measure is made as one exact-length sound and looped, so it cannot drift.
+- **Tuner:** note, cents and Hz, with an adjustable A (430 to 450 Hz).
+- **Vibrato Scanner:** speed, evenness, pitch swing, loudness swing and a pitch trace.
+- **Fingering Chart:** all 37 notes rebuilt from the Woodwind Fingering Guide and compared with Yamaha's chart, plus alternates for F♯ and B♭.
+- **Scales Practice:** major and natural minor in 12 keys, one or two octaves, 40 to 160 BPM. Grades note, octave, timing and tuning separately. It measures sound delay from the count-in clicks. If the microphone cannot hear them, timing is judged against the player's own steady beat, and the results say so.
+- **Angle Check (web beta):** head tilt, shoulder level and an estimated flute angle, with one hint at a time.
+- Sound and video are analyzed on the device and are never saved or sent. The web version downloads its body-tracking library and model from jsDelivr and Google.
+
+**Differences from the plan**
+- Audio analysis runs on the main thread, not a background isolate.
+- Fingerings are in `lib/data/fingerings.dart`, not a JSON file.
+- Angle Check uses the median of three seconds instead of a One Euro filter.
+
+**Checked**
+- 40 tests pass. In generated flute sounds, the typical pitch error is under 1 cent on every note.
+- In headless Edge with generated microphone sound: the tuner read 445 Hz as 20 cents sharp, vibrato read 5.0 per second and 25 cents as generated, and scales practice found the one wrong note in 15. The metronome stayed within 3 ms of perfect time over 13 seconds, which is the limit of the measurement.
+- Angle Check tracked a person in a still photo and released the camera on closing. The accuracy of its angles was not measured.
+- Analysis has no errors or warnings. Web and Android release builds succeed (Android package: 56.8 MB).
+
+**Not checked:** a real flute, a real microphone, any phone, the iPhone build, Safari and Firefox.
+
 ### Audit issue status
 
 | Status | Issues |
 |---|---|
-| **Fixed** | Key placeholder (2.1), H6, H8, H9, H10, M10, M11 |
-| **Faulty code removed; feature still to build** | C1, C2, C3, C5, C7, H5, M4, M5, M6, M7, M8 |
-| **Hidden, not fixed** | C4: the 37 fingerings are still wrong in `fingering_sheet.dart`. M1, M2, M3: scale notation |
-| **Partly done** | H3: only the metronome can still run two loops. M12: app ID done, release signing key still needed |
-| **Avoided for now** | C6: Gemini removed. H7: no permissions in use; recheck when the mic returns |
-| **Open** | H1, H2, H4, H11, M9, M13, M14 |
+| **Fixed** | Key placeholder (2.1), C1 to C4, H1 to H4, H6, H8 to H10, M1 to M4, M7, M9 to M11 |
+| **Built for web; phones still to do** | C7, H5 |
+| **Faulty code removed; coach still to build** | C5, M5, M6 |
+| **Partly done** | M12: app ID done, release signing key still needed. M8: a blocked microphone is explained, but there is no link to system settings. M14: controls have screen-reader labels; not tested with a screen reader |
+| **Avoided** | C6: Gemini removed. H7: `permission_handler` removed; microphone permission needs a check on iPhone |
+| **Open** | H11, M13 (desktop only) |
 
-From the low-severity list, the dead files and unused code are done. The rest is open: unused photo, deprecated `withOpacity`, "Liquid Glass", light-mode score labels, safe area, `SETUP.md` and repeated colors.
+The low-severity list is done, except that the unused photo `assets/varshil.png` is still in the project. It is no longer included in builds.

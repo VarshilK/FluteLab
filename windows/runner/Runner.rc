@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "flute_ai" "\0"
+            VALUE "FileDescription", "flutelab" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "flute_ai" "\0"
+            VALUE "InternalName", "flutelab" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "flute_ai.exe" "\0"
-            VALUE "ProductName", "flute_ai" "\0"
+            VALUE "OriginalFilename", "flutelab.exe" "\0"
+            VALUE "ProductName", "flutelab" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

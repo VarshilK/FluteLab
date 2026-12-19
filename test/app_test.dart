@@ -1,0 +1,265 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutelab/app/settings.dart';
+import 'package:flutelab/app/theme.dart';
+import 'package:flutelab/audio/click_player.dart';
+import 'package:flutelab/audio/mic.dart';
+import 'package:flutelab/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'synth.dart';
+
+class FakeMic implements Mic {
+  static FakeMic? last;
+  static bool denied = false;
+  late void Function(Uint8List) onData;
+  late void Function() onInterrupted;
+  bool stopped = false;
+
+  @override
+  Future<void> start(
+    void Function(Uint8List) onData,
+    void Function() onInterrupted,
+  ) async {
+    if (denied) throw MicDenied();
+    last = this;
+    this.onData = onData;
+    this.onInterrupted = onInterrupted;
+  }
+
+  @override
+  Future<void> stop() async => stopped = true;
+
+  void hear(Synth s) => onData(s.bytes);
+}
+
+class FakeClicks implements ClickPlayer {
+  static FakeClicks? last;
+  double? bpm;
+  bool playing = false;
+
+  @override
+  Future<void> play({
+    required double bpm,
+    required int beats,
+    required int accentEvery,
+    required bool loop,
+  }) async {
+    last = this;
+    this.bpm = bpm;
+    playing = true;
+  }
+
+  @override
+  Duration? get position => playing ? Duration.zero : null;
+
+  @override
+  Future<void> stop() async => playing = false;
+}
+
+Future<void> open(
+  WidgetTester tester, {
+  String? tool,
+  bool training = false,
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(const FluteLabApp());
+  if (training) {
+    await tester.tap(find.text('AI Training'));
+    await tester.pumpAndSettle();
+  }
+  if (tool != null) {
+    await tester.tap(find.text(tool));
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<void> press(WidgetTester tester, String text) async {
+  await tester.ensureVisible(find.text(text));
+  await tester.pump();
+  await tester.tap(find.text(text));
+  await tester.pump();
+}
+
+double contrast(Color a, Color b) {
+  final l = [a.computeLuminance(), b.computeLuminance()]..sort();
+  return (l[1] + 0.05) / (l[0] + 0.05);
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    createMic = FakeMic.new;
+    createClickPlayer = FakeClicks.new;
+    FakeMic.denied = false;
+    settings.theme.value = ThemeMode.dark;
+    settings.a4.value = 440;
+  });
+
+  testWidgets('three pages, and only the coach is unfinished on web', (
+    tester,
+  ) async {
+    await open(tester);
+    expect(find.text('FluteLab'), findsOneWidget);
+    for (final t in [
+      'Metronome', 'Tuner', 'Vibrato Scanner', 'Fingering Chart', //
+    ]) {
+      expect(find.text(t), findsOneWidget);
+    }
+    expect(find.text('Coming soon'), findsNothing);
+
+    await tester.tap(find.text('AI Training'));
+    await tester.pumpAndSettle();
+    expect(find.text('Scales Practice'), findsOneWidget);
+    // Angle Check needs a browser, so it also waits in this test.
+    expect(find.text('Coming soon'), findsNWidgets(2));
+
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    expect(find.text('Varshil Kaipu'), findsOneWidget);
+    expect(find.text('Ryan Dennis'), findsOneWidget);
+    expect(find.text('Cofounder'), findsOneWidget);
+    expect(find.textContaining('—'), findsNothing);
+    expect(find.textContaining('Glass'), findsNothing);
+  });
+
+  testWidgets('settings change the app', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('About'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.text('Team'));
+    expect(Theme.of(context).brightness, Brightness.light);
+    await tester.tap(find.byTooltip('Raise tuning reference'));
+    await tester.pump();
+    expect(find.text('A = 441 Hz'), findsOneWidget);
+  });
+
+  test('text is readable in both themes', () {
+    for (final theme in [lightTheme, darkTheme]) {
+      final c = theme.colorScheme;
+      for (final back in [c.surface, theme.scaffoldBackgroundColor]) {
+        for (final front in [
+          c.onSurface, c.onSurfaceVariant, c.primary, //
+          c.good, c.caution, c.bad,
+        ]) {
+          expect(contrast(front, back), greaterThan(4.5), reason: '$front');
+        }
+        expect(contrast(c.outline, back), greaterThan(3));
+      }
+      expect(contrast(c.onPrimary, c.primary), greaterThan(4.5));
+      expect(
+        contrast(c.onPrimaryContainer, c.primaryContainer),
+        greaterThan(4.5),
+      );
+    }
+  });
+
+  testWidgets('every page fits phones and wide screens', (tester) async {
+    for (final size in const [
+      Size(320, 568),
+      Size(390, 844),
+      Size(1280, 800),
+    ]) {
+      for (final (tool, training) in [
+        ('Metronome', false), ('Tuner', false), //
+        ('Vibrato Scanner', false), ('Fingering Chart', false),
+        ('Scales Practice', true),
+      ]) {
+        await open(tester, tool: tool, training: training, size: size);
+        expect(tester.takeException(), isNull, reason: '$tool $size');
+        await tester.pumpWidget(const SizedBox());
+      }
+    }
+  });
+
+  testWidgets('metronome starts, changes tempo and stops', (tester) async {
+    await open(tester, tool: 'Metronome');
+    await press(tester, 'Start');
+    expect(FakeClicks.last!.playing, isTrue);
+    expect(FakeClicks.last!.bpm, 80);
+    await tester.tap(find.byTooltip('Faster'));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(FakeClicks.last!.bpm, 81);
+    await press(tester, 'Stop');
+    expect(FakeClicks.last!.playing, isFalse);
+  });
+
+  testWidgets('tuner names the note and never invents one', (tester) async {
+    await open(tester, tool: 'Tuner');
+    await press(tester, 'Start');
+    final mic = FakeMic.last!;
+    mic.hear(Synth()..silence(0.5));
+    await tester.pump();
+    expect(find.text('No note detected'), findsOneWidget);
+    expect(find.text('--'), findsOneWidget);
+    mic.hear(Synth()..tone(440, 0.5));
+    await tester.pump();
+    expect(find.text('A4'), findsOneWidget);
+    expect(find.text('In tune'), findsOneWidget);
+    mic.hear(Synth()..tone(440 * math.pow(2, 20 / 1200).toDouble(), 0.5));
+    await tester.pump();
+    expect(find.text('20 cents sharp'), findsOneWidget);
+
+    // Leaving the page turns the microphone off.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(mic.stopped, isTrue);
+  });
+
+  testWidgets('a blocked microphone is explained', (tester) async {
+    FakeMic.denied = true;
+    await open(tester, tool: 'Tuner');
+    await press(tester, 'Start');
+    await tester.pump();
+    expect(find.textContaining('needs the microphone'), findsOneWidget);
+    expect(find.text('Start'), findsOneWidget);
+  });
+
+  testWidgets('vibrato scanner reports a real reading', (tester) async {
+    await open(tester, tool: 'Vibrato Scanner');
+    await press(tester, 'Start');
+    FakeMic.last!.hear(Synth()..silence(2));
+    await tester.pump();
+    expect(find.text('--'), findsNWidgets(4));
+    FakeMic.last!.hear(Synth()..tone(660, 2.4, vibratoHz: 5, cents: 25));
+    await tester.pump();
+    expect(find.text('Vibrato detected'), findsOneWidget);
+    expect(find.text('5.0'), findsOneWidget);
+    await press(tester, 'Stop');
+    expect(find.text('Your last note'), findsOneWidget);
+  });
+
+  testWidgets('fingering chart shows alternates', (tester) async {
+    await open(tester, tool: 'Fingering Chart');
+    await press(tester, 'A♯4');
+    expect(find.text('A♯4 / B♭4'), findsOneWidget);
+    expect(find.text('Alternate'), findsOneWidget);
+    expect(find.text('Left hand: B♭ thumb key, 1'), findsOneWidget);
+    await press(tester, 'High');
+    await press(tester, 'C7');
+    expect(find.text('Left hand: 1, 2, 3, G♯ key'), findsOneWidget);
+  });
+
+  testWidgets('scales practice waits for the microphone', (tester) async {
+    await open(tester, tool: 'Scales Practice', training: true);
+    await press(tester, 'Start');
+    await tester.pump();
+    expect(find.text('Get ready'), findsOneWidget);
+    FakeClicks.last = null;
+    FakeMic.last!.hear(Synth()..silence(0.1));
+    await tester.pump();
+    await tester.pump();
+    expect(FakeClicks.last!.playing, isTrue);
+    await press(tester, 'Stop');
+    expect(FakeMic.last!.stopped, isTrue);
+    expect(find.textContaining('Right notes'), findsNothing);
+  });
+}

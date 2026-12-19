@@ -1,5 +1,5 @@
-name: flute_ai
-description: AI-powered flute training app
+name: flutelab
+description: Flute practice app
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -9,6 +9,10 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_soloud: ^5.6.1
+  record: ^7.2.0
+  shared_preferences: ^2.5.6
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -18,12 +22,15 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  assets:
-    - assets/tick.mp3
-    - assets/varshil.png
-
-  # Optional: add custom fonts here if desired
-  # fonts:
-  #   - family: MyFont
-  #     fonts:
-  #       - asset: fonts/MyFont-Regular.ttf
+  # Both fonts are under the SIL Open Font License; see assets/fonts.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-400.ttf
+        - asset: assets/fonts/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-700.ttf
+          weight: 700
+    - family: FluteLabMusic
+      fonts:
+        - asset: assets/fonts/FluteLabMusic.ttf
