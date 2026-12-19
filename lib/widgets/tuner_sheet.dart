@@ -11,8 +11,8 @@ class TunerSheet extends StatefulWidget {
 
 class _TunerSheetState extends State<TunerSheet> {
   double _cents = 0.0;
-  double _frequency = 440.0;
-  String _noteName = 'A4';
+  double? _frequency; // null until a real pitch is measured
+  String _noteName = '--';
   bool _listening = false;
 
   static const _noteNames = [
@@ -36,28 +36,27 @@ class _TunerSheetState extends State<TunerSheet> {
     return {'note': '${_noteNames[noteIndex]}$octave', 'cents': cents};
   }
 
-  void _startListening() {
-    setState(() => _listening = true);
-    Future.doWhile(() async {
-      if (!_listening || !mounted) return false;
-      final drift = (math.Random().nextDouble() - 0.5) * 30;
-      final simFreq = 440.0 * math.pow(2, drift / 1200);
-      final result = _frequencyToNote(simFreq.toDouble());
-      if (mounted) {
-        setState(() {
-          _frequency = simFreq.toDouble();
-          _cents = (result['cents'] as double);
-          _noteName = result['note'] as String;
-        });
-      }
-      await Future.delayed(const Duration(milliseconds: 120));
-      return true;
+  /// Called with each measured pitch once mic input exists (plan.md, phase 2).
+  void updatePitch(double hz) {
+    final result = _frequencyToNote(hz);
+    setState(() {
+      _frequency = hz;
+      _cents = result['cents'] as double;
+      _noteName = result['note'] as String;
     });
   }
 
-  void _stopListening() => setState(() => _listening = false);
+  void _startListening() => setState(() => _listening = true);
+
+  void _stopListening() => setState(() {
+        _listening = false;
+        _frequency = null;
+        _cents = 0.0;
+        _noteName = '--';
+      });
 
   String _getMoodEmoji() {
+    if (_frequency == null) return '🎵';
     final abs = _cents.abs();
     if (abs <= 5) return '😄';
     if (abs <= 15) return '🙂';
@@ -66,6 +65,7 @@ class _TunerSheetState extends State<TunerSheet> {
   }
 
   Color _getMoodColor() {
+    if (_frequency == null) return Colors.grey;
     final abs = _cents.abs();
     if (abs <= 5) return const Color(0xFF34C759);
     if (abs <= 15) return const Color(0xFFFFCC00);
@@ -78,10 +78,15 @@ class _TunerSheetState extends State<TunerSheet> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final textColor = isDark ? Colors.white : const Color(0xFF1C1C3A);
     final subColor = isDark ? Colors.white54 : Colors.black45;
-    final centsLabel = _cents >= 0
+    final frequency = _frequency;
+    final centsLabel = frequency == null
+        ? '--'
+        : _cents >= 0
         ? '+${_cents.toStringAsFixed(1)} ¢'
         : '${_cents.toStringAsFixed(1)} ¢';
-    final sharpFlat = _cents > 2
+    final sharpFlat = frequency == null
+        ? 'No note detected'
+        : _cents > 2
         ? 'Sharp ▲'
         : _cents < -2
             ? 'Flat ▼'
@@ -106,7 +111,9 @@ class _TunerSheetState extends State<TunerSheet> {
                   fontSize: 56,
                   fontWeight: FontWeight.w900,
                   letterSpacing: -2)),
-          Text('${_frequency.toStringAsFixed(1)} Hz',
+          Text(frequency == null
+                  ? '-- Hz'
+                  : '${frequency.toStringAsFixed(1)} Hz',
               style: TextStyle(color: subColor, fontSize: 14)),
           const SizedBox(height: 24),
           Padding(

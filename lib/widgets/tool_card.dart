@@ -5,8 +5,8 @@ class ToolCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final List<Color> gradientColors;
-  final bool locked;
-  final VoidCallback onTap;
+  final bool comingSoon;
+  final VoidCallback? onTap;
 
   const ToolCard({
     super.key,
@@ -14,8 +14,8 @@ class ToolCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.gradientColors,
-    required this.locked,
-    required this.onTap,
+    this.comingSoon = false,
+    this.onTap,
   });
 
   @override
@@ -26,10 +26,10 @@ class ToolCard extends StatelessWidget {
     final subColor = isDark ? Colors.white54 : Colors.black45;
 
     return GestureDetector(
-      onTap: locked ? null : onTap,
+      onTap: comingSoon ? null : onTap,
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 200),
-        opacity: locked ? 0.45 : 1.0,
+        opacity: comingSoon ? 0.45 : 1.0,
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -69,14 +69,14 @@ class ToolCard extends StatelessWidget {
                             fontWeight: FontWeight.w700)),
                     const SizedBox(height: 3),
                     Text(
-                      locked ? 'Enable microphone to use' : subtitle,
+                      comingSoon ? 'Coming soon' : subtitle,
                       style: TextStyle(color: subColor, fontSize: 13),
                     ),
                   ],
                 ),
               ),
               Icon(
-                locked ? Icons.lock_outline_rounded : Icons.chevron_right_rounded,
+                comingSoon ? Icons.schedule_rounded : Icons.chevron_right_rounded,
                 color: subColor, size: 22,
               ),
             ],

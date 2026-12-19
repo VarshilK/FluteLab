@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:math' as math;
 import 'sheet_wrapper.dart';
 
 class VibratoSheet extends StatefulWidget {
@@ -12,8 +11,8 @@ class VibratoSheet extends StatefulWidget {
 class _VibratoSheetState extends State<VibratoSheet>
     with SingleTickerProviderStateMixin {
   bool _listening = false;
-  double _vibratoRate = 0.0;
-  double _vibratoWidth = 0.0;
+  double? _vibratoRate; // null until real vibrato is measured
+  double? _vibratoWidth;
   String _quality = 'Not listening';
   late AnimationController _waveController;
   List<double> _wavePoints = List.filled(60, 0.0);
@@ -34,39 +33,30 @@ class _VibratoSheetState extends State<VibratoSheet>
     super.dispose();
   }
 
+  /// Called with each measurement once mic input exists (plan.md, phase 2).
+  void updateVibrato({
+    required double rate,
+    required double width,
+    required List<double> points,
+  }) {
+    setState(() {
+      _vibratoRate = rate;
+      _vibratoWidth = width;
+      _wavePoints = points;
+      if (rate < 5) {
+        _quality = 'Slower than typical';
+      } else if (rate > 7) {
+        _quality = 'Faster than typical';
+      } else {
+        _quality = 'Typical speed';
+      }
+    });
+  }
+
   void _startListening() {
     setState(() {
       _listening = true;
-      _quality = 'Analyzing...';
-    });
-    Future.doWhile(() async {
-      if (!_listening || !mounted) return false;
-      final rng = math.Random();
-      final rate = 5.0 + rng.nextDouble() * 2;
-      final width = 20.0 + rng.nextDouble() * 30;
-      List<double> pts = List.generate(60, (i) {
-        return math.sin(i * rate * 0.18) * width;
-      });
-      String q;
-      if (rate >= 5 && rate <= 7 && width >= 20 && width <= 50) {
-        q = 'Beautiful Vibrato 🎵';
-      } else if (rate < 5) {
-        q = 'Too slow — speed up';
-      } else if (rate > 7) {
-        q = 'Too fast — slow down';
-      } else {
-        q = 'Good — keep going!';
-      }
-      if (mounted) {
-        setState(() {
-          _vibratoRate = rate;
-          _vibratoWidth = width;
-          _quality = q;
-          _wavePoints = pts;
-        });
-      }
-      await Future.delayed(const Duration(milliseconds: 150));
-      return true;
+      _quality = 'No vibrato detected';
     });
   }
 
@@ -74,6 +64,9 @@ class _VibratoSheetState extends State<VibratoSheet>
     setState(() {
       _listening = false;
       _quality = 'Not listening';
+      _vibratoRate = null;
+      _vibratoWidth = null;
+      _wavePoints = List.filled(60, 0.0);
     });
   }
 
@@ -120,16 +113,16 @@ class _VibratoSheetState extends State<VibratoSheet>
             children: [
               _StatBox(
                   label: 'Rate',
-                  value: _listening
-                      ? '${_vibratoRate.toStringAsFixed(1)} Hz'
+                  value: _vibratoRate != null
+                      ? '${_vibratoRate!.toStringAsFixed(1)} Hz'
                       : '--',
                   idealRange: '5–7 Hz',
                   isDark: isDark),
               const SizedBox(width: 16),
               _StatBox(
                   label: 'Width',
-                  value: _listening
-                      ? '${_vibratoWidth.toStringAsFixed(0)} ¢'
+                  value: _vibratoWidth != null
+                      ? '${_vibratoWidth!.toStringAsFixed(0)} ¢'
                       : '--',
                   idealRange: '20–50 ¢',
                   isDark: isDark),
@@ -218,7 +211,7 @@ class _StatBox extends StatelessWidget {
                   fontSize: 20,
                   fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text('Ideal: $idealRange',
+          Text('Typical: $idealRange',
               style: TextStyle(
                   color: isDark ? Colors.white38 : Colors.black38,
                   fontSize: 10)),

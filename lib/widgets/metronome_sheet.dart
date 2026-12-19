@@ -82,10 +82,6 @@ class _MetronomeSheetState extends State<MetronomeSheet>
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final subColor = isDark ? Colors.white54 : Colors.black45;
-    final bgColor = _advancedMode
-        ? _beatColors[_colorIndex].withValues(alpha: isDark ? 0.12 : 0.08)
-        : Colors.transparent;
-
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       decoration: BoxDecoration(

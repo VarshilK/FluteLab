@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:math' as math;
 import 'sheet_wrapper.dart';
 
 class PracticeSheet extends StatefulWidget {
@@ -12,7 +11,6 @@ class PracticeSheet extends StatefulWidget {
 class _PracticeSheetState extends State<PracticeSheet>
     with SingleTickerProviderStateMixin {
   int _selectedScale = 0;
-  int _currentNoteIndex = 0;
   bool _isPlaying = false;
   List<_NoteResult> _results = [];
   double _bpm = 60.0;
@@ -76,7 +74,6 @@ class _PracticeSheetState extends State<PracticeSheet>
     super.dispose();
   }
 
-  int get _currentLine => _currentNoteIndex ~/ _notesPerLine;
   int get _totalLines {
     final notes = _scales[_selectedScale]['notes'] as List;
     return (notes.length / _notesPerLine).ceil();
@@ -86,7 +83,6 @@ class _PracticeSheetState extends State<PracticeSheet>
     final notes = _scales[_selectedScale]['notes'] as List<String>;
     setState(() {
       _isPlaying = true;
-      _currentNoteIndex = 0;
       _results = List.filled(notes.length, _NoteResult.pending);
       _playheadX = 0.0;
     });
@@ -109,31 +105,7 @@ class _PracticeSheetState extends State<PracticeSheet>
       }
     });
 
-    // Schedule note evaluations
-    for (int i = 0; i < totalNotes; i++) {
-      final delay = Duration(milliseconds: ((beatDuration * i + beatDuration * 0.5) * 1000).round());
-      Future.delayed(delay, () {
-        if (!_isPlaying || !mounted) return;
-        final noteIndex = i;
-        setState(() => _currentNoteIndex = noteIndex);
-        // Simulate detection
-        final rand = math.Random();
-        final targetFreq = (_scales[_selectedScale]['frequencies'] as List<double>)[noteIndex];
-        final simFreq = targetFreq * (0.85 + rand.nextDouble() * 0.3);
-        final percentOff = ((simFreq - targetFreq) / targetFreq).abs() * 100;
-        _NoteResult result;
-        if (percentOff <= 3.0) {
-          result = _NoteResult.correct;
-        } else if (percentOff <= 8.0) {
-          result = _NoteResult.wrongTime;
-        } else {
-          result = _NoteResult.wrongNote;
-        }
-        setState(() {
-          _results[noteIndex] = result;
-        });
-      });
-    }
+    // Notes stay ungraded until real pitch detection exists (plan.md, phase 3).
   }
 
   void _stopPractice() {
@@ -141,17 +113,7 @@ class _PracticeSheetState extends State<PracticeSheet>
     setState(() {
       _isPlaying = false;
       _playheadX = 0.0;
-      _currentNoteIndex = 0;
     });
-  }
-
-  Color _resultColor(_NoteResult r) {
-    switch (r) {
-      case _NoteResult.correct: return const Color(0xFF34C759);
-      case _NoteResult.wrongTime: return const Color(0xFFFFCC00);
-      case _NoteResult.wrongNote: return const Color(0xFFFF3B30);
-      case _NoteResult.pending: return Colors.transparent;
-    }
   }
 
   @override
@@ -203,7 +165,6 @@ class _PracticeSheetState extends State<PracticeSheet>
                   onTap: _isPlaying ? null : () => setState(() {
                     _selectedScale = i;
                     _results = [];
-                    _currentNoteIndex = 0;
                     _playheadX = 0.0;
                   }),
                   child: AnimatedContainer(
@@ -389,17 +350,20 @@ class _PracticeSheetState extends State<PracticeSheet>
                     blurRadius: 20, offset: const Offset(0, 6),
                   )],
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(_isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                        color: Colors.white, size: 26),
-                    const SizedBox(width: 8),
-                    Text(_isPlaying ? 'Stop' : 'Start Practice',
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 15,
-                            fontWeight: FontWeight.w700)),
-                  ],
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(_isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
+                          color: Colors.white, size: 26),
+                      const SizedBox(width: 8),
+                      Text(_isPlaying ? 'Stop' : 'Start Practice',
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 15,
+                              fontWeight: FontWeight.w700)),
+                    ],
+                  ),
                 ),
               ),
             ),
