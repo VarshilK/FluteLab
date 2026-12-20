@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 /// Body points in image pixels, as the camera sees them (not mirrored).
-/// Indexes follow the 33-point MediaPipe pose model.
+/// Indexes follow the 33-point MediaPipe pose model, followed by the crown and
+/// foot ends of the flute.
 class PoseFrame {
   const PoseFrame(this.time, this.x, this.y, this.visibility);
 
@@ -21,41 +22,29 @@ class AngleReading {
   final double? head;
   final double? shoulders;
 
-  /// Estimated from the mouth to the right hand. Positive means the foot end
-  /// is lower. Null when the player is not in playing position.
+  /// Along the flute itself. Positive means the foot end is lower. Null when
+  /// the flute is not clearly seen in playing position.
   final double? flute;
 }
 
 const _rightEar = 8, _leftEar = 7;
 const _rightShoulder = 12, _leftShoulder = 11;
-const _mouth = [9, 10], _rightHand = [16, 18, 20];
+const _crown = 33, _foot = 34;
 
 AngleReading measureAngles(PoseFrame f) {
   double degrees(double rise, double run) =>
       math.atan2(rise, run) * 180 / math.pi;
-  double average(List<double> v, List<int> points) =>
-      points.map((p) => v[p]).reduce((a, b) => a + b) / points.length;
 
   // Facing the camera, the player's right is on the left of the image.
   double? tilt(int right, int left) => f.seen([right, left])
       ? degrees(f.y[right] - f.y[left], f.x[left] - f.x[right])
       : null;
 
-  double? flute;
-  if (f.seen([..._mouth, ..._rightHand, _rightShoulder, _leftShoulder])) {
-    final reach = average(f.x, _mouth) - average(f.x, _rightHand);
-    final drop = average(f.y, _rightHand) - average(f.y, _mouth);
-    final width = (f.x[_leftShoulder] - f.x[_rightShoulder]).abs();
-    // The right hand must be out to the side and near mouth height.
-    if (reach > 0.5 * width && drop.abs() < reach) {
-      flute = degrees(drop, reach);
-    }
-  }
   return AngleReading(
     f.time,
     head: tilt(_rightEar, _leftEar),
     shoulders: tilt(_rightShoulder, _leftShoulder),
-    flute: flute,
+    flute: tilt(_foot, _crown),
   );
 }
 
@@ -101,7 +90,7 @@ class AngleJudge {
           : 'Your left shoulder is lower. Try relaxing both to the same height.';
     }
     if (flute == null) {
-      return 'Raise your flute to playing position, with your right hand in view.';
+      return 'Hold your flute in playing position, with all of it in view.';
     }
     if (_mostly((r) => r.flute, (v) => v < -5)) {
       return 'The foot end looks raised. Try lowering it slightly.';

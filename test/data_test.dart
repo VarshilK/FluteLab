@@ -15,10 +15,11 @@ PoseFrame pose(
   double time, {
   double shoulderDrop = 0,
   double headDrop = 0,
-  double handDrop = 10,
-  double handX = 180,
+  double footDrop = 10,
+  bool fluteSeen = true,
 }) {
-  final x = List.filled(33, 320.0), y = List.filled(33, 240.0);
+  final x = List.filled(35, 320.0), y = List.filled(35, 240.0);
+  final seen = List.filled(35, 0.9);
   void put(int i, double px, double py) {
     x[i] = px;
     y[i] = py;
@@ -30,10 +31,10 @@ PoseFrame pose(
   put(10, 310, 190);
   put(12, 240, 280 + shoulderDrop);
   put(11, 400, 280);
-  for (final i in [16, 18, 20]) {
-    put(i, handX, 190 + handDrop);
-  }
-  return PoseFrame(time, x, y, List.filled(33, 0.9));
+  put(33, 340, 200); // crown end
+  put(34, 140, 200 + footDrop); // foot end
+  if (!fluteSeen) seen[33] = seen[34] = 0;
+  return PoseFrame(time, x, y, seen);
 }
 
 AngleJudge judge(PoseFrame Function(double) frame) {
@@ -123,7 +124,7 @@ void main() {
       final j = judge(pose);
       expect(j.head, closeTo(0, 0.1));
       expect(j.shoulders, closeTo(0, 0.1));
-      expect(j.flute, closeTo(4.1, 0.5));
+      expect(j.flute, closeTo(2.9, 0.1));
       expect(j.hint, startsWith('Looks balanced'));
     });
 
@@ -134,15 +135,16 @@ void main() {
     });
 
     test('a low foot end is fine when the head follows it', () {
-      final low = judge((t) => pose(t, handDrop: 60));
+      final low = judge((t) => pose(t, footDrop: 80));
       expect(low.hint, startsWith('The foot end looks low'));
-      final followed = judge((t) => pose(t, handDrop: 60, headDrop: 25));
+      final followed = judge((t) => pose(t, footDrop: 80, headDrop: 25));
       expect(followed.hint, startsWith('Looks balanced'));
     });
 
-    test('no verdict without a flute position or enough frames', () {
-      expect(judge((t) => pose(t, handX: 300)).flute, isNull);
-      expect(judge((t) => pose(t, handX: 300)).hint, startsWith('Raise'));
+    test('no verdict without a visible flute or enough frames', () {
+      final hidden = judge((t) => pose(t, fluteSeen: false));
+      expect(hidden.flute, isNull);
+      expect(hidden.hint, startsWith('Hold your flute'));
       final j = AngleJudge()..add(measureAngles(pose(0)));
       expect(j.head, isNull);
       expect(j.hint, startsWith('Hold'));

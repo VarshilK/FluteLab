@@ -20,7 +20,7 @@ class _AnglePageState extends State<AnglePage> {
   bool _loading = false;
   double _shown = 0;
   String _hint =
-      'Face the camera with your head, shoulders and right hand in '
+      'Face the camera with your head, shoulders and whole flute in '
       'view.';
   String? _error;
 

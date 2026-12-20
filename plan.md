@@ -266,11 +266,11 @@ The metronome and scales share one click engine that schedules beats on the audi
 | Head tilt | Eye or ear line against true horizontal | 1 |
 | Shoulder level | Shoulder line against true horizontal | 1 |
 | Elbow position | Shoulder, elbow and wrist angle, both arms | 1 |
-| Flute angle (approximate) | Line from mouth to right hand | 1 |
-| Flute angle (accurate) | Custom detector for the flute's crown, lip plate and foot end | 2 |
+| Flute angle | Line along the tube, from the crown end to the foot end (`web/flute.js`) | 1 |
+| Flute angle in hard light or backgrounds | Custom detector for the flute's crown, lip plate and foot end | 2 |
 | Flute against the lip line | Flute angle minus mouth line | 2 |
 
-A body landmark model finds people, **not flutes**, so the version 1 flute angle is an estimate and must be labeled as one. Version 2 needs a small on-device model trained on labeled frames. Start with about 1,500 consented images across different people, skin tones, clothing, rooms, lighting and flute finishes.
+A body landmark model finds people, **not flutes**. Version 1 therefore uses the mouth and right hand only to know where to look, then searches the picture for the two long edges of the tube and follows them to each end. Body shadows or a cluttered background can still mislead it, so the angle stays labeled as an estimate. Version 2 needs a small on-device model trained on labeled frames. Start with about 1,500 consented images across different people, skin tones, clothing, rooms, lighting and flute finishes.
 
 **Not claimed:** forward or backward flute angle (one camera judges depth poorly), finger placement, and embouchure quality. Each needs a close-up view and its own validation.
 
@@ -587,6 +587,13 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 **Layout**
 - Home has four large tiles that fill the screen. The metronome, tuner and vibrato pages stretch to fill it too.
 - Scales Practice and the Fingering Chart use two columns on wide screens.
+
+### 2026-12-19: Angle Check follows the flute (uncommitted)
+
+- The flute line used to run from the mouth to the right hand. It now runs along the flute itself, from the crown end to the foot end. If the lips or a hand hide the crown, it starts at the mouth.
+- If no long straight tube is found near the mouth and right hand, no line is drawn and no flute angle is given. Known limit: without a flute in playing position, another straight edge there (a microphone stand, stage rigging) can be mistaken for one.
+- The flute angle and its advice now use this line, not the hand.
+- Checked on openly licensed photos, including seven of silver flutes, and in the app with three of them as the camera picture. Not yet tested with a live player or on a phone.
 
 ### Audit issue status
 
