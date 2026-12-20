@@ -35,65 +35,73 @@ class _FingeringPageState extends State<FingeringPage> {
       title: 'Fingering Chart',
       namesNotes: true,
       children: [
-        SegmentedButton(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: 0, label: Text('Low')),
-            ButtonSegment(value: 1, label: Text('Middle')),
-            ButtonSegment(value: 2, label: Text('High')),
-          ],
-          selected: {octave},
-          onSelectionChanged: (s) =>
-              setState(() => _index = s.first * 12 + _index % 12),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var i = first; i <= last; i++)
-              ChoiceChip(
-                label: Text(fluteNotes[i].written(flats: flats).name),
-                labelStyle: TextStyle(
-                  color: i == _index ? colors.onPrimary : colors.onSurface,
-                  fontWeight: FontWeight.w600,
-                  fontFamilyFallback: const [musicFont],
-                ),
-                selected: i == _index,
-                onSelected: (_) => setState(() => _index = i),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Panel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        TwoPane(
+          left: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              SegmentedButton(
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(value: 0, label: Text('Low')),
+                  ButtonSegment(value: 1, label: Text('Middle')),
+                  ButtonSegment(value: 2, label: Text('High')),
+                ],
+                selected: {octave},
+                onSelectionChanged: (s) =>
+                    setState(() => _index = s.first * 12 + _index % 12),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
                 children: [
-                  Expanded(
-                    child: Text(
-                      names.map((n) => n.name).join(' / '),
-                      style: theme.textTheme.headlineMedium!.copyWith(
-                        fontWeight: FontWeight.w700,
+                  for (var i = first; i <= last; i++)
+                    ChoiceChip(
+                      label: Text(fluteNotes[i].written(flats: flats).name),
+                      labelStyle: TextStyle(
+                        color: i == _index
+                            ? colors.onPrimary
+                            : colors.onSurface,
+                        fontWeight: FontWeight.w600,
+                        fontFamilyFallback: const [musicFont],
                       ),
+                      selected: i == _index,
+                      onSelected: (_) => setState(() => _index = i),
                     ),
-                  ),
-                  SizedBox(
-                    width: 130,
-                    child: StaffView(notes: names, showNames: false),
-                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              _Diagram(note.fingering),
-              if (note.alternate case final other?) ...[
-                const Divider(height: 40),
-                Text('Alternate', style: theme.textTheme.titleMedium),
-                const SizedBox(height: 12),
-                _Diagram(other),
-              ],
             ],
+          ),
+          right: Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        names.map((n) => n.name).join(' / '),
+                        style: theme.textTheme.headlineMedium!.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 130,
+                      child: StaffView(notes: names, showNames: false),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _Diagram(note.fingering),
+                if (note.alternate case final other?) ...[
+                  const Divider(height: 40),
+                  Text('Alternate', style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 12),
+                  _Diagram(other),
+                ],
+              ],
+            ),
           ),
         ),
       ],

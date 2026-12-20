@@ -64,6 +64,9 @@ ThemeData _build(ColorScheme colors, Color background) {
   return base.copyWith(
     scaffoldBackgroundColor: background,
     splashFactory: NoSplash.splashFactory,
+    hoverColor: colors.primary.withValues(alpha: 0.07),
+    focusColor: colors.primary.withValues(alpha: 0.12),
+    highlightColor: colors.primary.withValues(alpha: 0.1),
     appBarTheme: AppBarTheme(
       backgroundColor: background,
       foregroundColor: colors.onSurface,

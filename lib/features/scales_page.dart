@@ -12,6 +12,7 @@ import '../audio/clicks.dart';
 import '../audio/mic.dart';
 import '../audio/pitch.dart';
 import '../audio/scale_grader.dart';
+import '../coach/coach.dart';
 import '../data/scales.dart';
 
 class ScalesPage extends StatefulWidget {
@@ -195,12 +196,30 @@ class _ScalesPageState extends State<ScalesPage>
       delay: delay,
       a4: settings.a4.value.toDouble(),
     );
+    lastPractice.value = _result(take.grades);
     _mic.stop();
     setState(() {
       _grades = take.grades;
       _marks = take.grades.asMap();
       _ownPulse = delay == null && take.grades.any((g) => g.rightNote);
     });
+  }
+
+  /// What the student can attach to a coach question.
+  PracticeResult _result(List<NoteGrade> grades) {
+    final right = grades.where((g) => g.rightNote).length;
+    final key = WrittenNote(_tonic.$1, _tonic.$2, 4).pitchName;
+    final title =
+        '$key ${_type.label.toLowerCase()}, '
+        '$right of ${grades.length} right';
+    return PracticeResult(
+      title,
+      [
+        '$title at $_bpm BPM',
+        for (final (i, g) in grades.indexed)
+          if (_Results._issue(g) case final text?) '${_scale[i].name}: $text',
+      ].join('\n'),
+    );
   }
 
   Map<int, Color> _noteColors(ColorScheme colors) => {
@@ -229,11 +248,9 @@ class _ScalesPageState extends State<ScalesPage>
       builder: (context, _) {
         final running = _mic.active;
         final beat = _beat;
-        return ToolPage(
-          title: 'Scales Practice',
-          namesNotes: true,
+        final take = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (!running) ...[_options(), const SizedBox(height: 16)],
             Panel(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -275,6 +292,13 @@ class _ScalesPageState extends State<ScalesPage>
               const SizedBox(height: 16),
               _Results(grades, _scale, ownPulse: _ownPulse),
             ],
+          ],
+        );
+        return ToolPage(
+          title: 'Scales Practice',
+          namesNotes: true,
+          children: [
+            if (running) take else TwoPane(left: _options(), right: take),
           ],
         );
       },

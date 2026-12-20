@@ -17,7 +17,7 @@ Everything except Ask Your Coach now works without any AI model:
 | Credits and settings | Nothing saved | Working and saved |
 | Scales practice | Randomly graded | Working |
 | Angle check | Camera preview only | Beta, web only |
-| Ask your coach | Could not work | Not started; needs the server in section 7 |
+| Ask your coach | Could not work | Interface ready; needs the server in section 7 |
 
 "Working" means tested with generated sounds and in one desktop browser. No real flute or phone has been tested yet. See [section 12](#12-change-log).
 
@@ -574,6 +574,19 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 
 - Scales Practice has two modes. **Practice** colors each note and names any problem while you play. **Test** shows marks only at the end. Practice is the default, and the choice is saved.
 - The Fingering Chart title and staff show both names again, with the chosen one first.
+
+### 2026-12-19: coach interface and fuller pages (uncommitted)
+
+**Ask Your Coach (interface only)**
+- The chat is on the AI Training page: beside the tools on wide screens, below them on phones. The tools hide while the phone keyboard is open.
+- It has suggested questions, streamed answers, stop, try again, clear, a 500 character limit and an "AI answers can be wrong" note. The last scale result can be attached to one question.
+- No server exists yet, so it says "Coming soon", and sending a question says it was not sent. Nothing leaves the device.
+- To connect it, write a class that implements `Coach` in `lib/coach/coach.dart` and return it from `createCoach`. Limits and other server messages are shown by throwing `CoachException`.
+- Still to add with the server: reporting an answer, saved history, and the privacy steps in phase 4.
+
+**Layout**
+- Home has four large tiles that fill the screen. The metronome, tuner and vibrato pages stretch to fill it too.
+- Scales Practice and the Fingering Chart use two columns on wide screens.
 
 ### Audit issue status
 

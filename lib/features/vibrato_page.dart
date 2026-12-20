@@ -90,39 +90,44 @@ class _VibratoPageState extends State<VibratoPage> {
       listenable: _mic,
       builder: (context, _) => ToolPage(
         title: 'Vibrato Scanner',
+        fill: true,
         children: [
-          Panel(
-            child: Column(
-              children: [
-                Text(
-                  _status,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleLarge!.copyWith(
-                    fontWeight: FontWeight.w600,
+          Expanded(
+            child: Panel(
+              child: Column(
+                children: [
+                  Text(
+                    _status,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleLarge!.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  height: 140,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    painter: _TracePainter(r?.trace ?? const [], colors),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 140),
+                      width: double.infinity,
+                      child: CustomPaint(
+                        painter: _TracePainter(r?.trace ?? const [], colors),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                pair(
-                  Stat(
-                    'Pulses per second',
-                    r?.rate?.toStringAsFixed(1) ?? '--',
+                  const SizedBox(height: 20),
+                  pair(
+                    Stat(
+                      'Pulses per second',
+                      r?.rate?.toStringAsFixed(1) ?? '--',
+                    ),
+                    Stat('Evenness', _evenness(r?.evenness)),
                   ),
-                  Stat('Evenness', _evenness(r?.evenness)),
-                ),
-                const SizedBox(height: 16),
-                pair(
-                  Stat('Pitch swing', _swing(r?.cents, 'cents', 0)),
-                  Stat('Loudness swing', _swing(r?.loudnessDb, 'dB', 1)),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  pair(
+                    Stat('Pitch swing', _swing(r?.cents, 'cents', 0)),
+                    Stat('Loudness swing', _swing(r?.loudnessDb, 'dB', 1)),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),

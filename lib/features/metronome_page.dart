@@ -120,85 +120,88 @@ class _MetronomePageState extends State<MetronomePage>
     final colors = theme.colorScheme;
     return ToolPage(
       title: 'Metronome',
+      fill: true,
       children: [
-        Panel(
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _beats; i++)
-                    Container(
-                      width: 18,
-                      height: 18,
-                      margin: const EdgeInsets.symmetric(horizontal: 7),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i == _beat ? colors.primary : null,
-                        border: Border.all(
-                          color: i == 0 || i == _beat
-                              ? colors.primary
-                              : colors.outline,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  IconButton.outlined(
-                    tooltip: 'Slower',
-                    onPressed: () => _change(bpm: _bpm - 1),
-                    icon: const Icon(Icons.remove),
-                  ),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        FittedBox(
-                          child: Text(
-                            '$_bpm',
-                            style: theme.textTheme.displayLarge!.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+        Expanded(
+          child: Panel(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < _beats; i++)
+                      Container(
+                        width: 24,
+                        height: 24,
+                        margin: const EdgeInsets.symmetric(horizontal: 7),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i == _beat ? colors.primary : null,
+                          border: Border.all(
+                            color: i == 0 || i == _beat
+                                ? colors.primary
+                                : colors.outline,
+                            width: 2,
                           ),
                         ),
-                        Text(
-                          'BPM',
-                          style: TextStyle(color: colors.onSurfaceVariant),
-                        ),
-                      ],
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton.outlined(
+                      tooltip: 'Slower',
+                      onPressed: () => _change(bpm: _bpm - 1),
+                      icon: const Icon(Icons.remove),
                     ),
-                  ),
-                  IconButton.outlined(
-                    tooltip: 'Faster',
-                    onPressed: () => _change(bpm: _bpm + 1),
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Slider(
-                min: _min.toDouble(),
-                max: _max.toDouble(),
-                value: _bpm.toDouble(),
-                semanticFormatterCallback: (v) => '${v.round()} BPM',
-                onChanged: (v) => _change(bpm: v.round()),
-              ),
-            ],
+                    Expanded(
+                      child: Column(
+                        children: [
+                          FittedBox(
+                            child: Text(
+                              '$_bpm',
+                              style: theme.textTheme.displayLarge!.copyWith(
+                                fontSize: 88,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            'BPM',
+                            style: TextStyle(color: colors.onSurfaceVariant),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton.outlined(
+                      tooltip: 'Faster',
+                      onPressed: () => _change(bpm: _bpm + 1),
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Slider(
+                  min: _min.toDouble(),
+                  max: _max.toDouble(),
+                  value: _bpm.toDouble(),
+                  semanticFormatterCallback: (v) => '${v.round()} BPM',
+                  onChanged: (v) => _change(bpm: v.round()),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
         Panel(
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            runSpacing: 10,
-            spacing: 16,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text('Beats per measure'),
+              const SizedBox(height: 10),
               SegmentedButton(
                 showSelectedIcon: false,
                 segments: [

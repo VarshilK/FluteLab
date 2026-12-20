@@ -1,0 +1,325 @@
+import 'package:flutter/material.dart';
+
+import 'coach.dart';
+
+const _suggestions = [
+  'How do I get a clearer low register?',
+  'Give me a 15 minute warm-up',
+  'How can I breathe better in long phrases?',
+  'How do I start learning vibrato?',
+];
+
+/// The Ask Your Coach conversation. Fills the space it is given.
+class CoachPanel extends StatefulWidget {
+  const CoachPanel({super.key});
+
+  @override
+  State<CoachPanel> createState() => _CoachPanelState();
+}
+
+class _CoachPanelState extends State<CoachPanel> {
+  final _chat = CoachChat();
+  final _input = TextEditingController();
+  final _focus = FocusNode();
+  final _scroll = ScrollController();
+  bool _attach = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _chat.addListener(_toNewest);
+  }
+
+  @override
+  void dispose() {
+    _chat.dispose();
+    _input.dispose();
+    _focus.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _toNewest() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+  });
+
+  void _send() {
+    if (_input.text.trim().isEmpty || _chat.answering) return;
+    _chat.send(_input.text, attachment: _attach ? lastPractice.value : null);
+    _input.clear();
+    setState(() => _attach = false);
+    _focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: ListenableBuilder(
+      listenable: Listenable.merge([_chat, lastPractice]),
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _header(context),
+          const Divider(height: 1),
+          Expanded(
+            child: _chat.messages.isEmpty ? _welcome(context) : _messages(),
+          ),
+          if (_chat.error case final error?) _problem(context, error),
+          const Divider(height: 1),
+          _composer(context),
+        ],
+      ),
+    ),
+  );
+
+  Widget _header(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return SizedBox(
+      height: 56,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 20, right: 8),
+        child: Row(
+          children: [
+            Icon(Icons.chat_bubble_outline, color: colors.primary, size: 22),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Ask Your Coach',
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium!.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (_chat.messages.isNotEmpty)
+              IconButton(
+                tooltip: 'Clear conversation',
+                onPressed: _chat.clear,
+                icon: const Icon(Icons.delete_outline),
+              )
+            else if (!_chat.connected)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Text(
+                  'Coming soon',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _welcome(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(
+          children: [
+            Text(
+              'What are you working on?',
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge!.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 16),
+            for (final question in _suggestions)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    textStyle: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                    ),
+                  ),
+                  onPressed: () => _chat.send(question),
+                  child: Text(question, textAlign: TextAlign.center),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _messages() => ListView.builder(
+    controller: _scroll,
+    padding: const EdgeInsets.all(20),
+    itemCount: _chat.messages.length,
+    itemBuilder: (context, i) => _Bubble(_chat.messages[i]),
+  );
+
+  Widget _problem(BuildContext context, String error) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
+    child: Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        ),
+        if (_chat.connected)
+          TextButton(onPressed: _chat.retry, child: const Text('Try again')),
+      ],
+    ),
+  );
+
+  Widget _composer(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final practice = lastPractice.value;
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (practice != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FilterChip(
+                avatar: Icon(
+                  _attach ? Icons.check : Icons.attach_file,
+                  size: 18,
+                  color: _attach ? colors.onPrimary : colors.onSurface,
+                ),
+                label: Text(practice.title),
+                labelStyle: TextStyle(
+                  color: _attach ? colors.onPrimary : colors.onSurface,
+                ),
+                tooltip: 'Attach your last scale result',
+                selected: _attach,
+                onSelected: (v) => setState(() => _attach = v),
+              ),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _input,
+                  focusNode: _focus,
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: CoachChat.maxLength,
+                  // Enter sends instead of adding a line.
+                  keyboardType: TextInputType.text,
+                  textInputAction: TextInputAction.send,
+                  textCapitalization: TextCapitalization.sentences,
+                  onSubmitted: (_) => _send(),
+                  // Only worth showing near the limit.
+                  buildCounter:
+                      (
+                        _, {
+                        required currentLength,
+                        required isFocused,
+                        required maxLength,
+                      }) => currentLength > 400
+                      ? Text('$currentLength of $maxLength')
+                      : null,
+                  decoration: InputDecoration(
+                    hintText: 'Ask about your playing',
+                    isDense: true,
+                    contentPadding: const EdgeInsets.all(14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: colors.outline),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ListenableBuilder(
+                listenable: _input,
+                builder: (context, _) => IconButton.filled(
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  tooltip: _chat.answering ? 'Stop' : 'Send',
+                  onPressed: _chat.answering
+                      ? _chat.stop
+                      : _input.text.trim().isEmpty
+                      ? null
+                      : _send,
+                  icon: Icon(_chat.answering ? Icons.stop : Icons.arrow_upward),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'AI answers can be wrong. Check with your teacher.',
+            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble(this.message);
+
+  final CoachMessage message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final mine = message.fromStudent;
+    final color = mine ? colors.onPrimaryContainer : colors.onSurface;
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 560),
+        margin: EdgeInsets.only(
+          bottom: 12,
+          left: mine ? 32 : 0,
+          right: mine ? 0 : 32,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: mine ? colors.primaryContainer : null,
+          border: mine ? null : Border.all(color: colors.outlineVariant),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (message.attachment case final result?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  'Attached: ${result.title}',
+                  style: TextStyle(fontSize: 12, color: color),
+                ),
+              ),
+            if (message.text.isEmpty)
+              Text('Thinking', style: TextStyle(color: colors.onSurfaceVariant))
+            else
+              SelectableText(
+                message.text,
+                style: TextStyle(color: color, height: 1.4),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

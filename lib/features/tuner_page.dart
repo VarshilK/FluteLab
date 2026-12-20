@@ -81,46 +81,59 @@ class _TunerPageState extends State<TunerPage> {
       builder: (context, _) => ToolPage(
         title: 'Tuner',
         namesNotes: true,
+        fill: true,
         children: [
-          Panel(
-            child: Column(
-              children: [
-                Text(
-                  midi == null
-                      ? '--'
-                      : midiName(midi.round(), flats: settings.flats.value),
-                  style: theme.textTheme.displayLarge!.copyWith(
-                    fontSize: 80,
-                    fontWeight: FontWeight.w700,
-                    color: midi == null ? colors.onSurfaceVariant : null,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _verdict(cents),
-                  style: theme.textTheme.titleMedium!.copyWith(color: color),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  height: 64,
-                  width: double.infinity,
-                  child: CustomPaint(
-                    painter: _GaugePainter(cents, color, colors),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Stat(
-                        'Pitch',
-                        hz == null ? '-- Hz' : '${hz.toStringAsFixed(1)} Hz',
+          Expanded(
+            child: Panel(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  Column(
+                    children: [
+                      Text(
+                        midi == null
+                            ? '--'
+                            : midiName(
+                                midi.round(),
+                                flats: settings.flats.value,
+                              ),
+                        style: theme.textTheme.displayLarge!.copyWith(
+                          fontSize: 104,
+                          fontWeight: FontWeight.w700,
+                          color: midi == null ? colors.onSurfaceVariant : null,
+                        ),
                       ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _verdict(cents),
+                        style: theme.textTheme.titleMedium!.copyWith(
+                          color: color,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    height: 64,
+                    width: double.infinity,
+                    child: CustomPaint(
+                      painter: _GaugePainter(cents, color, colors),
                     ),
-                    Expanded(child: Stat('Reference A', '$a4 Hz')),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Stat(
+                          'Pitch',
+                          hz == null ? '-- Hz' : '${hz.toStringAsFixed(1)} Hz',
+                        ),
+                      ),
+                      Expanded(child: Stat('Reference A', '$a4 Hz')),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),

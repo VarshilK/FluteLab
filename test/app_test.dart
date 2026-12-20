@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -5,6 +6,7 @@ import 'package:flutelab/app/settings.dart';
 import 'package:flutelab/app/theme.dart';
 import 'package:flutelab/audio/click_player.dart';
 import 'package:flutelab/audio/mic.dart';
+import 'package:flutelab/coach/coach.dart';
 import 'package:flutelab/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -60,6 +62,18 @@ class FakeClicks implements ClickPlayer {
   Future<void> stop() async => playing = false;
 }
 
+class FakeCoach implements Coach {
+  final asked = <List<CoachMessage>>[];
+  late StreamController<String> answer;
+
+  @override
+  Stream<String> ask(List<CoachMessage> conversation) {
+    asked.add(conversation);
+    answer = StreamController();
+    return answer.stream;
+  }
+}
+
 Future<void> open(
   WidgetTester tester, {
   String? tool,
@@ -97,6 +111,8 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     createMic = FakeMic.new;
     createClickPlayer = FakeClicks.new;
+    createCoach = () => null;
+    lastPractice.value = null;
     FakeMic.denied = false;
     settings.theme.value = ThemeMode.dark;
     settings.a4.value = 440;
@@ -121,6 +137,7 @@ void main() {
     expect(find.text('Scales Practice'), findsOneWidget);
     // Angle Check needs a browser, so it also waits in this test.
     expect(find.text('Coming soon'), findsNWidgets(2));
+    expect(find.text('Ask Your Coach'), findsOneWidget);
 
     await tester.tap(find.text('About'));
     await tester.pumpAndSettle();
@@ -168,6 +185,7 @@ void main() {
     for (final size in const [
       Size(320, 568),
       Size(390, 844),
+      Size(844, 390),
       Size(1280, 800),
     ]) {
       for (final (tool, training) in [
@@ -214,6 +232,75 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(mic.stopped, isTrue);
+  });
+
+  testWidgets('the coach never pretends to be connected', (tester) async {
+    await open(tester, training: true);
+    await tester.tap(find.text('Give me a 15 minute warm-up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Give me a 15 minute warm-up'), findsOneWidget);
+    expect(find.textContaining('not connected yet'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+    await tester.tap(find.byTooltip('Clear conversation'));
+    await tester.pumpAndSettle();
+    expect(find.text('What are you working on?'), findsOneWidget);
+  });
+
+  testWidgets('coach answers stream in, stop, fail and retry', (tester) async {
+    final coach = FakeCoach();
+    createCoach = () => coach;
+    lastPractice.value = const PracticeResult('G major, 14 of 15 right', 'x');
+    await open(tester, training: true);
+
+    await tester.tap(find.text('G major, 14 of 15 right'));
+    await tester.enterText(find.byType(TextField), 'Why is F sharp hard?');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pump();
+    expect(coach.asked.single.last.text, 'Why is F sharp hard?');
+    expect(coach.asked.single.last.attachment!.details, 'x');
+    expect(find.text('Thinking'), findsOneWidget);
+    coach.answer.add('Use your ');
+    await tester.pump();
+    coach.answer.add('third finger.');
+    await tester.pump();
+    expect(find.text('Use your third finger.'), findsOneWidget);
+    await coach.answer.close();
+    await tester.pump();
+
+    // The result is attached once, not to every later question.
+    await tester.enterText(find.byType(TextField), 'And then?');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Send'));
+    await tester.pump();
+    expect(coach.asked.last, hasLength(3));
+    expect(coach.asked.last.last.attachment, isNull);
+    coach.answer.addError(const CoachException('Daily limit reached.'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Daily limit reached.'), findsOneWidget);
+    expect(find.text('Thinking'), findsNothing);
+
+    await tester.tap(find.text('Try again'));
+    await tester.pump();
+    expect(coach.asked.last, hasLength(3));
+    coach.answer.add('Partial');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Stop'));
+    await tester.pump();
+    expect(find.text('Partial'), findsOneWidget);
+    expect(coach.answer.hasListener, isFalse);
+  });
+
+  testWidgets('the phone keyboard leaves room for the coach', (tester) async {
+    await open(tester, training: true);
+    await tester.enterText(find.byType(TextField), 'Hello');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 330);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Scales Practice'), findsNothing);
+    expect(find.text('Hello'), findsOneWidget);
+    expect(tester.getRect(find.byType(TextField)).bottom, lessThan(844 - 330));
   });
 
   testWidgets('a blocked microphone is explained', (tester) async {

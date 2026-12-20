@@ -10,23 +10,27 @@ class SectionPage extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => _Centred(
-    maxWidth: 760,
-    children: [
-      Padding(
-        padding: const EdgeInsets.only(top: 16, bottom: 20),
-        child: Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineMedium!.copyWith(fontWeight: FontWeight.w700),
-          ),
-        ),
+  Widget build(BuildContext context) =>
+      _Centred(maxWidth: 760, children: [PageTitle(title), ...children]);
+}
+
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.title, {super.key});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 16, bottom: 20),
+    child: Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: Theme.of(
+          context,
+        ).textTheme.headlineMedium!.copyWith(fontWeight: FontWeight.w700),
       ),
-      ...children,
-    ],
+    ),
   );
 }
 
@@ -37,12 +41,17 @@ class ToolPage extends StatelessWidget {
     required this.title,
     required this.children,
     this.namesNotes = false,
+    this.fill = false,
   });
 
   final String title;
 
   /// Shows the switch between sharps and flats.
   final bool namesNotes;
+
+  /// Stretches the [Expanded] child so the page fills the screen. Otherwise the
+  /// page is as tall as its content and may use two columns.
+  final bool fill;
   final List<Widget> children;
 
   @override
@@ -57,7 +66,13 @@ class ToolPage extends StatelessWidget {
           ),
       ],
     ),
-    body: SafeArea(child: _Centred(maxWidth: 640, children: children)),
+    body: SafeArea(
+      child: _Centred(
+        maxWidth: fill ? 760 : 1080,
+        fill: fill,
+        children: children,
+      ),
+    ),
   );
 }
 
@@ -81,24 +96,40 @@ class AccidentalToggle extends StatelessWidget {
 }
 
 class _Centred extends StatelessWidget {
-  const _Centred({required this.maxWidth, required this.children});
+  const _Centred({
+    required this.maxWidth,
+    required this.children,
+    this.fill = false,
+  });
 
   final double maxWidth;
+  final bool fill;
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-    child: Center(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
+  Widget build(BuildContext context) {
+    const padding = EdgeInsets.fromLTRB(20, 8, 20, 24);
+    final column = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        padding: padding,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: maxWidth,
+              minHeight: fill
+                  ? (box.maxHeight - padding.vertical).clamp(0, double.infinity)
+                  : 0,
+            ),
+            child: fill ? IntrinsicHeight(child: column) : column,
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class Tool {
@@ -111,33 +142,12 @@ class Tool {
   final Widget Function()? page;
 }
 
-/// One column on phones, two on wide screens.
-class ToolGrid extends StatelessWidget {
-  const ToolGrid(this.tools, {super.key});
-
-  final List<Tool> tools;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      const gap = 12.0;
-      final columns = box.maxWidth >= 560 ? 2 : 1;
-      final width = (box.maxWidth - gap * (columns - 1)) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final t in tools) SizedBox(width: width, child: _ToolCard(t)),
-        ],
-      );
-    },
-  );
-}
-
-class _ToolCard extends StatelessWidget {
-  const _ToolCard(this.tool);
+/// A card that opens a tool and fills the space it is given.
+class ToolTile extends StatelessWidget {
+  const ToolTile(this.tool, {super.key, this.large = false});
 
   final Tool tool;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +155,11 @@ class _ToolCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final open = tool.page;
     final ready = open != null;
+    final icon = Icon(
+      tool.icon,
+      size: large ? 44 : 28,
+      color: ready ? colors.primary : colors.onSurfaceVariant,
+    );
     return Card(
       child: InkWell(
         onTap: ready
@@ -152,40 +167,75 @@ class _ToolCard extends StatelessWidget {
                 context,
               ).push(MaterialPageRoute<void>(builder: (_) => open()))
             : null,
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              Icon(
-                tool.icon,
-                size: 28,
-                color: ready ? colors.primary : colors.onSurfaceVariant,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  tool.name,
-                  style: theme.textTheme.titleMedium!.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: ready ? colors.onSurface : colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              if (ready)
-                Icon(Icons.chevron_right, color: colors.onSurfaceVariant)
-              else
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                if (large)
+                  Container(
+                    width: 88,
+                    height: 88,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: icon,
+                  )
+                else
+                  icon,
+                SizedBox(height: large ? 16 : 8),
                 Text(
-                  'Coming soon',
-                  style: theme.textTheme.bodyMedium!.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+                  tool.name,
+                  textAlign: TextAlign.center,
+                  style:
+                      (large
+                              ? theme.textTheme.titleLarge
+                              : theme.textTheme.titleSmall)!
+                          .copyWith(
+                            fontWeight: FontWeight.w600,
+                            fontSize: large ? 18 : null,
+                            color: ready
+                                ? colors.onSurface
+                                : colors.onSurfaceVariant,
+                          ),
                 ),
-            ],
+                if (!ready)
+                  Text(
+                    'Coming soon',
+                    style: TextStyle(color: colors.onSurfaceVariant),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Side by side on wide screens, stacked on narrow ones.
+class TwoPane extends StatelessWidget {
+  const TwoPane({super.key, required this.left, required this.right});
+
+  final Widget left, right;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => box.maxWidth < 820
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [left, const SizedBox(height: 16), right],
+          )
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 2, child: left),
+              const SizedBox(width: 20),
+              Expanded(flex: 3, child: right),
+            ],
+          ),
+  );
 }
 
 /// A padded card.
