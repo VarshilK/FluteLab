@@ -77,15 +77,18 @@ class _TunerPageState extends State<TunerPage> {
       _ => colors.bad,
     };
     return ListenableBuilder(
-      listenable: _mic,
+      listenable: Listenable.merge([_mic, settings.flats]),
       builder: (context, _) => ToolPage(
         title: 'Tuner',
+        namesNotes: true,
         children: [
           Panel(
             child: Column(
               children: [
                 Text(
-                  midi == null ? '--' : midiName(midi.round()),
+                  midi == null
+                      ? '--'
+                      : midiName(midi.round(), flats: settings.flats.value),
                   style: theme.textTheme.displayLarge!.copyWith(
                     fontSize: 80,
                     fontWeight: FontWeight.w700,

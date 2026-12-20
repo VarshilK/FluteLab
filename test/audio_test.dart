@@ -48,6 +48,8 @@ void main() {
     test('note names', () {
       expect(midiName(69), 'A4');
       expect(midiName(60), 'C4');
+      expect(midiName(70), 'A♯4');
+      expect(midiName(70, flats: true), 'B♭4');
       expect(hzToMidi(442, a4: 442), closeTo(69, 1e-9));
     });
   });

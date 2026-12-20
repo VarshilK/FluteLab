@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/settings.dart';
 import '../app/staff.dart';
 import '../app/theme.dart';
 import '../app/widgets.dart';
@@ -16,16 +17,23 @@ class _FingeringPageState extends State<FingeringPage> {
   int _index = 0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: settings.flats,
+    builder: (context, flats, _) => _page(context, flats),
+  );
+
+  Widget _page(BuildContext context, bool flats) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final note = fluteNotes[_index];
+    final written = note.written(flats: flats);
     // The top C belongs with the high octave.
     final octave = (_index ~/ 12).clamp(0, 2);
     final first = octave * 12;
     final last = octave == 2 ? fluteNotes.length - 1 : first + 11;
     return ToolPage(
       title: 'Fingering Chart',
+      namesNotes: true,
       children: [
         SegmentedButton(
           showSelectedIcon: false,
@@ -45,7 +53,7 @@ class _FingeringPageState extends State<FingeringPage> {
           children: [
             for (var i = first; i <= last; i++)
               ChoiceChip(
-                label: Text(fluteNotes[i].sharp.name),
+                label: Text(fluteNotes[i].written(flats: flats).name),
                 labelStyle: TextStyle(
                   color: i == _index ? colors.onPrimary : colors.onSurface,
                   fontWeight: FontWeight.w600,
@@ -65,18 +73,15 @@ class _FingeringPageState extends State<FingeringPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      note.name,
+                      written.name,
                       style: theme.textTheme.headlineMedium!.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                   SizedBox(
-                    width: 130,
-                    child: StaffView(
-                      notes: [note.sharp, ?note.flat],
-                      showNames: false,
-                    ),
+                    width: 100,
+                    child: StaffView(notes: [written], showNames: false),
                   ),
                 ],
               ),

@@ -51,8 +51,8 @@ class FluteNote {
   final Fingering fingering;
   final Fingering? alternate;
 
-  String get name =>
-      flat == null ? sharp.name : '${sharp.name} / ${flat!.name}';
+  /// The name to show, using the flat when asked and when there is one.
+  WrittenNote written({required bool flats}) => (flats ? flat : null) ?? sharp;
 }
 
 // Checked against the Woodwind Fingering Guide and Yamaha's fingering chart.

@@ -35,17 +35,21 @@ enum ScaleType {
   final List<int> steps;
 }
 
-/// Keys in common use, as (letter, accidental).
-List<(int, int)> tonicsFor(ScaleType type) => switch (type) {
-  ScaleType.major => const [
-    (0, 0), (1, -1), (1, 0), (2, -1), (2, 0), (3, 0), //
-    (3, 1), (4, 0), (5, -1), (5, 0), (6, -1), (6, 0),
-  ],
-  ScaleType.minor => const [
-    (0, 0), (0, 1), (1, 0), (2, -1), (2, 0), (3, 0), //
-    (3, 1), (4, 0), (4, 1), (5, 0), (6, -1), (6, 0),
-  ],
-};
+/// The twelve keys, as (letter, accidental). [flats] picks between two names
+/// when both are standard, such as F sharp and G flat major. The rest keep
+/// their usual name: A sharp major, for one, would need double sharps.
+List<(int, int)> tonicsFor(ScaleType type, {bool flats = false}) =>
+    switch (type) {
+      ScaleType.major => [
+        (0, 0), flats ? (1, -1) : (0, 1), (1, 0), (2, -1), (2, 0), (3, 0), //
+        flats ? (4, -1) : (3, 1), (4, 0), (5, -1), (5, 0), (6, -1), (6, 0),
+      ],
+      ScaleType.minor => [
+        (0, 0), (0, 1), (1, 0), flats ? (2, -1) : (1, 1), (2, 0), (3, 0), //
+        (3, 1), (4, 0), flats ? (5, -1) : (4, 1), (5, 0), //
+        flats ? (6, -1) : (5, 1), (6, 0),
+      ],
+    };
 
 List<WrittenNote> buildScale(
   (int, int) tonic,

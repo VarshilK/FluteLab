@@ -192,7 +192,12 @@ const _sharpNames = [
   'C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B', //
 ];
 
-String midiName(int midi) => '${_sharpNames[midi % 12]}${midi ~/ 12 - 1}';
+const _flatNames = [
+  'C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B', //
+];
+
+String midiName(int midi, {bool flats = false}) =>
+    '${(flats ? _flatNames : _sharpNames)[midi % 12]}${midi ~/ 12 - 1}';
 
 double median(Iterable<double> values) {
   final s = values.toList()..sort();

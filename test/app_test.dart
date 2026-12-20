@@ -100,6 +100,7 @@ void main() {
     FakeMic.denied = false;
     settings.theme.value = ThemeMode.dark;
     settings.a4.value = 440;
+    settings.flats.value = false;
   });
 
   testWidgets('three pages, and only the coach is unfinished on web', (
@@ -240,12 +241,56 @@ void main() {
   testWidgets('fingering chart shows alternates', (tester) async {
     await open(tester, tool: 'Fingering Chart');
     await press(tester, 'A♯4');
-    expect(find.text('A♯4 / B♭4'), findsOneWidget);
+    expect(find.text('A♯4'), findsNWidgets(2));
+    expect(find.textContaining('B♭4'), findsNothing);
     expect(find.text('Alternate'), findsOneWidget);
     expect(find.text('Left hand: B♭ thumb key, 1'), findsOneWidget);
     await press(tester, 'High');
     await press(tester, 'C7');
     expect(find.text('Left hand: 1, 2, 3, G♯ key'), findsOneWidget);
+  });
+
+  testWidgets('one switch renames accidentals everywhere', (tester) async {
+    await open(tester, tool: 'Tuner');
+    await press(tester, 'Start');
+    FakeMic.last!.hear(Synth()..tone(466.16, 0.5));
+    await tester.pump();
+    expect(find.text('A♯4'), findsOneWidget);
+    await press(tester, 'B♭');
+    expect(find.text('B♭4'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Fingering Chart'));
+    await tester.pumpAndSettle();
+    await press(tester, 'B♭4');
+    expect(find.text('B♭4'), findsNWidgets(2));
+    expect(find.text('A♯4'), findsNothing);
+  });
+
+  testWidgets('a scale keeps its pitch when its name changes', (tester) async {
+    await open(tester, tool: 'Scales Practice', training: true);
+    await tester.tap(find.text('C'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('F♯').last);
+    await tester.pumpAndSettle();
+    expect(find.text('F♯'), findsOneWidget);
+    await press(tester, 'B♭');
+    expect(find.text('G♭'), findsOneWidget);
+    // G flat minor would need a double flat, so this one stays F sharp.
+    await press(tester, 'Natural minor');
+    expect(find.text('F♯'), findsOneWidget);
+  });
+
+  testWidgets('the sharp or flat choice is saved', (tester) async {
+    final first = Settings();
+    await first.load();
+    expect(first.flats.value, isFalse);
+    first.flats.value = true;
+    await tester.pump();
+    final second = Settings();
+    await second.load();
+    expect(second.flats.value, isTrue);
   });
 
   testWidgets('scales practice waits for the microphone', (tester) async {

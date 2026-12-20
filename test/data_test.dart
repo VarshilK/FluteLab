@@ -56,19 +56,21 @@ void main() {
 
     test('every key rises by the right steps inside the flute range', () {
       for (final type in ScaleType.values) {
-        final tonics = tonicsFor(type);
-        expect(
-          tonics.map((t) => WrittenNote(t.$1, t.$2, 4).midi % 12).toSet(),
-          hasLength(12),
-        );
-        for (final tonic in tonics) {
-          final s = buildScale(tonic, type, octaves: 2, descend: true);
-          expect(s, hasLength(29));
-          for (var i = 0; i < 15; i++) {
-            expect(s[i].midi - s[0].midi, 12 * (i ~/ 7) + type.steps[i % 7]);
-            expect(s[i].midi, s[28 - i].midi);
-            expect(s[i].accidental.abs(), lessThanOrEqualTo(1));
-            expect(s[i].midi, inInclusiveRange(60, 96));
+        for (final flats in [false, true]) {
+          final tonics = tonicsFor(type, flats: flats);
+          expect(
+            tonics.map((t) => WrittenNote(t.$1, t.$2, 4).midi % 12).toSet(),
+            hasLength(12),
+          );
+          for (final tonic in tonics) {
+            final s = buildScale(tonic, type, octaves: 2, descend: true);
+            expect(s, hasLength(29));
+            for (var i = 0; i < 15; i++) {
+              expect(s[i].midi - s[0].midi, 12 * (i ~/ 7) + type.steps[i % 7]);
+              expect(s[i].midi, s[28 - i].midi);
+              expect(s[i].accidental.abs(), lessThanOrEqualTo(1));
+              expect(s[i].midi, inInclusiveRange(60, 96));
+            }
           }
         }
       }
@@ -93,7 +95,9 @@ void main() {
         expect(fluteNotes[i].sharp.midi, 60 + i);
         expect(fluteNotes[i].flat?.midi ?? 60 + i, 60 + i);
       }
-      expect(fluteNotes[10].name, 'A♯4 / B♭4');
+      expect(fluteNotes[10].written(flats: false).name, 'A♯4');
+      expect(fluteNotes[10].written(flats: true).name, 'B♭4');
+      expect(fluteNotes[9].written(flats: true).name, 'A4');
     });
 
     test('match the published charts at the notes most often confused', () {

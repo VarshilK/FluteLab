@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'settings.dart';
+
 /// A main page: a title and centred content.
 class SectionPage extends StatelessWidget {
   const SectionPage({super.key, required this.title, required this.children});
@@ -30,15 +32,51 @@ class SectionPage extends StatelessWidget {
 
 /// A tool opened from a card.
 class ToolPage extends StatelessWidget {
-  const ToolPage({super.key, required this.title, required this.children});
+  const ToolPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.namesNotes = false,
+  });
 
   final String title;
+
+  /// Shows the switch between sharps and flats.
+  final bool namesNotes;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
+    appBar: AppBar(
+      title: Text(title),
+      actions: [
+        if (namesNotes)
+          const Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: AccidentalToggle(),
+          ),
+      ],
+    ),
     body: SafeArea(child: _Centred(maxWidth: 640, children: children)),
+  );
+}
+
+/// Chooses between A♯ and B♭ for notes that have two names.
+class AccidentalToggle extends StatelessWidget {
+  const AccidentalToggle({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: settings.flats,
+    builder: (context, flats, _) => SegmentedButton(
+      showSelectedIcon: false,
+      segments: const [
+        ButtonSegment(value: false, label: Text('A♯'), tooltip: 'Use sharps'),
+        ButtonSegment(value: true, label: Text('B♭'), tooltip: 'Use flats'),
+      ],
+      selected: {flats},
+      onSelectionChanged: (s) => settings.flats.value = s.first,
+    ),
   );
 }
 

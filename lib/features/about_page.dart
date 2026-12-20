@@ -56,6 +56,8 @@ class AboutPage extends StatelessWidget {
                 ),
               ),
               const Divider(height: 1),
+              const _Setting('Note names', AccidentalToggle()),
+              const Divider(height: 1),
               ValueListenableBuilder(
                 valueListenable: settings.a4,
                 builder: (context, a4, _) => _Setting(

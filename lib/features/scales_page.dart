@@ -61,22 +61,34 @@ class _ScalesPageState extends State<ScalesPage>
   @override
   void initState() {
     super.initState();
+    settings.flats.addListener(_renamed);
     _mic = MicSession(onStopped: _cancel);
     _ticker = createTicker((_) => _tick());
   }
 
   @override
   void dispose() {
+    settings.flats.removeListener(_renamed);
     _ticker.dispose();
     _mic.dispose();
     _player.stop();
     super.dispose();
   }
 
+  List<(int, int)> get _keys => tonicsFor(_type, flats: settings.flats.value);
+
+  /// Keeps the same key when only its name changes.
+  void _respell() {
+    int pitch((int, int) t) => WrittenNote(t.$1, t.$2, 4).midi;
+    _tonic = _keys.firstWhere((t) => pitch(t) == pitch(_tonic));
+    _scale = _build();
+  }
+
+  void _renamed() => setState(_respell);
+
   void _choose(VoidCallback change) => setState(() {
     change();
-    if (!tonicsFor(_type).contains(_tonic)) _tonic = (0, 0);
-    _scale = _build();
+    _respell();
     _grades = null;
   });
 
@@ -193,6 +205,7 @@ class _ScalesPageState extends State<ScalesPage>
         final beat = _beat;
         return ToolPage(
           title: 'Scales Practice',
+          namesNotes: true,
           children: [
             if (!running) ...[_options(), const SizedBox(height: 16)],
             Panel(
@@ -260,7 +273,7 @@ class _ScalesPageState extends State<ScalesPage>
             DropdownButton(
               value: _tonic,
               items: [
-                for (final t in tonicsFor(_type))
+                for (final t in _keys)
                   DropdownMenuItem(
                     value: t,
                     child: Text(WrittenNote(t.$1, t.$2, 4).pitchName),
@@ -322,6 +335,9 @@ class _Results extends StatelessWidget {
   final List<WrittenNote> scale;
   final bool ownPulse;
 
+  static String _heard(NoteGrade g) =>
+      midiName(g.playedMidi!, flats: settings.flats.value);
+
   /// What to say about a note, or null when nothing needs fixing.
   static String? _issue(NoteGrade g) {
     final ms = ((g.offset ?? 0).abs() * 1000).round();
@@ -330,9 +346,8 @@ class _Results extends StatelessWidget {
         NoteStatus.correct => null,
         NoteStatus.early => 'early by $ms ms',
         NoteStatus.late => 'late by $ms ms',
-        NoteStatus.wrongOctave =>
-          'wrong octave, heard ${midiName(g.playedMidi!)}',
-        NoteStatus.wrongNote => 'heard ${midiName(g.playedMidi!)}',
+        NoteStatus.wrongOctave => 'wrong octave, heard ${_heard(g)}',
+        NoteStatus.wrongNote => 'heard ${_heard(g)}',
         NoteStatus.missed => 'not heard',
       },
       if (g.cents case final c? when c.abs() > 15)

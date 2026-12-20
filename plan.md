@@ -564,6 +564,12 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 
 **Not checked:** a real flute, a real microphone, any phone, the iPhone build, Safari and Firefox.
 
+### 2026-12-19: sharps or flats (uncommitted)
+
+- Added one saved switch, A♯ or B♭, with sharps as the default. It is on the Tuner, Fingering Chart, Scales Practice and About pages.
+- In Scales Practice it renames a key only when both names are standard, such as F♯ and G♭ major. Other keys keep their correct spelling: A♯ major, for example, would need double sharps.
+- Names of flute keys, such as the B♭ thumb key, do not change.
+
 ### Audit issue status
 
 | Status | Issues |
