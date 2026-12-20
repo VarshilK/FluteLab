@@ -10,7 +10,6 @@ String spell((int, int) tonic, ScaleType type) => buildScale(
   descend: false,
 ).map((n) => n.pitchName).join(' ');
 
-/// A player facing the camera in a 640 by 480 image.
 PoseFrame pose(
   double time, {
   double shoulderDrop = 0,
@@ -25,14 +24,14 @@ PoseFrame pose(
     y[i] = py;
   }
 
-  put(8, 280, 150 + headDrop); // right ear, on the image's left
+  put(8, 280, 150 + headDrop);
   put(7, 360, 150);
   put(9, 330, 190);
   put(10, 310, 190);
   put(12, 240, 280 + shoulderDrop);
   put(11, 400, 280);
-  put(33, 340, 200); // crown end
-  put(34, 140, 200 + footDrop); // foot end
+  put(33, 340, 200);
+  put(34, 140, 200 + footDrop);
   if (!fluteSeen) seen[33] = seen[34] = 0;
   return PoseFrame(time, x, y, seen);
 }

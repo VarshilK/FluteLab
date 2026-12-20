@@ -12,7 +12,6 @@ class PitchReading {
   final double db;
 }
 
-/// Turns 16-bit mono PCM into pitch readings with the McLeod pitch method.
 class PitchTracker {
   PitchTracker({this.sampleRate = 44100}) {
     // High-pass biquad at 150 Hz: removes rumble below the flute's range.
@@ -28,7 +27,6 @@ class PitchTracker {
   static const window = 2048;
   static const hop = 512;
 
-  /// Lag used to refine the estimate; see [_refine].
   static const refineLag = 1000;
 
   static const _minClarity = 0.85;
@@ -45,7 +43,6 @@ class PitchTracker {
   int _consumed = 0;
   int? _oddByte;
 
-  /// Adds little-endian PCM bytes and returns any new readings.
   List<PitchReading> addBytes(Uint8List bytes) {
     final out = <PitchReading>[];
     var i = 0;
@@ -101,7 +98,6 @@ class PitchTracker {
       nsdf[lag] = m <= 0 ? 0 : 2 * _correlate(lag) / m;
     }
 
-    // The best peak in each positive region after the first zero crossing.
     final peaks = <int>[];
     var lag = 1;
     while (lag <= maxLag && nsdf[lag] > 0) {
@@ -181,7 +177,6 @@ class PitchTracker {
   }
 }
 
-/// Fractional MIDI note number; 69 is A4.
 double hzToMidi(double hz, {double a4 = 440}) =>
     69 + 12 * math.log(hz / a4) / math.ln2;
 

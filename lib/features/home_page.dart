@@ -8,7 +8,6 @@ import 'metronome_page.dart';
 import 'tuner_page.dart';
 import 'vibrato_page.dart';
 
-/// Four large tiles that fill the screen.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 

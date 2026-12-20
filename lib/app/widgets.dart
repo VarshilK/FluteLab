@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'settings.dart';
 
-/// A main page: a title and centred content.
 class SectionPage extends StatelessWidget {
   const SectionPage({super.key, required this.title, required this.children});
 
@@ -34,7 +33,6 @@ class PageTitle extends StatelessWidget {
   );
 }
 
-/// A tool opened from a card.
 class ToolPage extends StatelessWidget {
   const ToolPage({
     super.key,
@@ -46,11 +44,8 @@ class ToolPage extends StatelessWidget {
 
   final String title;
 
-  /// Shows the switch between sharps and flats.
   final bool namesNotes;
 
-  /// Stretches the [Expanded] child so the page fills the screen. Otherwise the
-  /// page is as tall as its content and may use two columns.
   final bool fill;
   final List<Widget> children;
 
@@ -76,7 +71,6 @@ class ToolPage extends StatelessWidget {
   );
 }
 
-/// Chooses between A♯ and B♭ for notes that have two names.
 class AccidentalToggle extends StatelessWidget {
   const AccidentalToggle({super.key});
 
@@ -138,11 +132,9 @@ class Tool {
   final String name;
   final IconData icon;
 
-  /// Null when the tool is not ready.
   final Widget Function()? page;
 }
 
-/// A card that opens a tool and fills the space it is given.
 class ToolTile extends StatelessWidget {
   const ToolTile(this.tool, {super.key, this.large = false});
 
@@ -214,7 +206,6 @@ class ToolTile extends StatelessWidget {
   }
 }
 
-/// Side by side on wide screens, stacked on narrow ones.
 class TwoPane extends StatelessWidget {
   const TwoPane({super.key, required this.left, required this.right});
 
@@ -238,7 +229,6 @@ class TwoPane extends StatelessWidget {
   );
 }
 
-/// A padded card.
 class Panel extends StatelessWidget {
   const Panel({super.key, required this.child});
 
@@ -250,7 +240,6 @@ class Panel extends StatelessWidget {
   );
 }
 
-/// A measurement with its name.
 class Stat extends StatelessWidget {
   const Stat(this.label, this.value, {super.key});
 
@@ -286,7 +275,6 @@ class Stat extends StatelessWidget {
   }
 }
 
-/// The main start and stop button of a tool.
 class StartButton extends StatelessWidget {
   const StartButton({
     super.key,

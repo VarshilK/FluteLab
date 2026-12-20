@@ -26,10 +26,8 @@ class Fingering {
 
   final Set<FluteKey> keys;
 
-  /// When to use it, or what to watch for.
   final String? note;
 
-  /// For example "Left hand: thumb, 1, 2".
   String describe({required bool left}) {
     final names = [
       for (final k in FluteKey.values)
@@ -43,23 +41,18 @@ class Fingering {
 class FluteNote {
   const FluteNote(this.sharp, this.flat, this.fingering, this.alternate);
 
-  /// The note as a natural or a sharp.
   final WrittenNote sharp;
 
-  /// The same note as a flat, when it has one.
   final WrittenNote? flat;
   final Fingering fingering;
   final Fingering? alternate;
 
-  /// Every name of the note, starting with the preferred one.
   List<WrittenNote> names({required bool flats}) =>
       flats ? [?flat, sharp] : [sharp, ?flat];
 
-  /// The name to show, using the flat when asked and when there is one.
   WrittenNote written({required bool flats}) => (flats ? flat : null) ?? sharp;
 }
 
-// Checked against the Woodwind Fingering Guide and Yamaha's fingering chart.
 // Left hand: T thumb, B the B flat thumb key, G the G sharp key.
 // Right hand, after "|": d and s the D and D sharp trill keys, E the E flat
 // key, S the C sharp key, C the C key.
@@ -114,7 +107,6 @@ Set<FluteKey> _parse(String code) {
   };
 }
 
-/// C4 to C7, in order.
 final List<FluteNote> fluteNotes = [
   for (var i = 0; i < _chart.length; i++) _build(60 + i, _chart[i]),
 ];

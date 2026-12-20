@@ -18,8 +18,6 @@ extension type _PoseScript(JSObject _) implements JSObject {
   external void stop();
 }
 
-/// Camera preview with body tracking. Frames never leave the browser; only the
-/// body points reach the app.
 class PoseCamera {
   static final Completer<web.HTMLElement> _host = Completer();
   static web.HTMLElement? _element;

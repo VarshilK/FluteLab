@@ -23,7 +23,6 @@ void main() {
           ];
           expect(errors, hasLength(greaterThan(20)));
           expect(median(errors).abs(), lessThan(1), reason: midiName(midi));
-          // No single reading may jump, for example to another octave.
           expect(
             errors.every((e) => e.abs() < 3),
             isTrue,
@@ -149,7 +148,6 @@ void main() {
     );
     const beat = 0.6, start = 1.0;
 
-    /// Plays [midi] notes slurred on the beat; null is a rest.
     List<NoteGrade> play(
       List<double?> midi, {
       Map<int, double> shift = const {},

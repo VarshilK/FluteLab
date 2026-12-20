@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'coach.dart';
@@ -9,7 +11,6 @@ const _suggestions = [
   'How do I start learning vibrato?',
 ];
 
-/// The Ask Your Coach conversation. Fills the space it is given.
 class CoachPanel extends StatefulWidget {
   const CoachPanel({super.key});
 
@@ -23,15 +24,27 @@ class _CoachPanelState extends State<CoachPanel> {
   final _focus = FocusNode();
   final _scroll = ScrollController();
   bool _attach = false;
+  Timer? _wake;
 
   @override
   void initState() {
     super.initState();
     _chat.addListener(_toNewest);
+    coachRest.addListener(_wakeAtEnd);
+    _wakeAtEnd();
+  }
+
+  void _wakeAtEnd() {
+    _wake?.cancel();
+    final rest = coachRest.value;
+    if (rest == null || !rest.active) return;
+    _wake = Timer(rest.until.difference(DateTime.now()), () => setState(() {}));
   }
 
   @override
   void dispose() {
+    _wake?.cancel();
+    coachRest.removeListener(_wakeAtEnd);
     _chat.dispose();
     _input.dispose();
     _focus.dispose();
@@ -44,7 +57,9 @@ class _CoachPanelState extends State<CoachPanel> {
   });
 
   void _send() {
-    if (_input.text.trim().isEmpty || _chat.answering) return;
+    if (_input.text.trim().isEmpty || _chat.answering || _chat.resting) {
+      return;
+    }
     _chat.send(_input.text, attachment: _attach ? lastPractice.value : null);
     _input.clear();
     setState(() => _attach = false);
@@ -54,7 +69,7 @@ class _CoachPanelState extends State<CoachPanel> {
   @override
   Widget build(BuildContext context) => Card(
     child: ListenableBuilder(
-      listenable: Listenable.merge([_chat, lastPractice]),
+      listenable: Listenable.merge([_chat, lastPractice, coachRest]),
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -63,7 +78,10 @@ class _CoachPanelState extends State<CoachPanel> {
           Expanded(
             child: _chat.messages.isEmpty ? _welcome(context) : _messages(),
           ),
-          if (_chat.error case final error?) _problem(context, error),
+          if (_chat.resting)
+            _notice(context, coachRest.value!.message)
+          else if (_chat.error case final error?)
+            _problem(context, error),
           const Divider(height: 1),
           _composer(context),
         ],
@@ -141,7 +159,7 @@ class _CoachPanelState extends State<CoachPanel> {
                       fontSize: 14,
                     ),
                   ),
-                  onPressed: () => _chat.send(question),
+                  onPressed: _chat.resting ? null : () => _chat.send(question),
                   child: Text(question, textAlign: TextAlign.center),
                 ),
               ),
@@ -158,6 +176,20 @@ class _CoachPanelState extends State<CoachPanel> {
     itemBuilder: (context, i) => _Bubble(_chat.messages[i]),
   );
 
+  Widget _notice(BuildContext context, String message) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(
+        message,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
+  );
+
   Widget _problem(BuildContext context, String error) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 4, 8, 4),
     child: Row(
@@ -171,7 +203,7 @@ class _CoachPanelState extends State<CoachPanel> {
             ),
           ),
         ),
-        if (_chat.connected)
+        if (_chat.connected && _chat.canRetry)
           TextButton(onPressed: _chat.retry, child: const Text('Try again')),
       ],
     ),
@@ -185,7 +217,7 @@ class _CoachPanelState extends State<CoachPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (practice != null)
+          if (practice != null && !_chat.resting)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: FilterChip(
@@ -210,6 +242,7 @@ class _CoachPanelState extends State<CoachPanel> {
                 child: TextField(
                   controller: _input,
                   focusNode: _focus,
+                  enabled: !_chat.resting,
                   minLines: 1,
                   maxLines: 4,
                   maxLength: CoachChat.maxLength,
@@ -217,8 +250,8 @@ class _CoachPanelState extends State<CoachPanel> {
                   keyboardType: TextInputType.text,
                   textInputAction: TextInputAction.send,
                   textCapitalization: TextCapitalization.sentences,
-                  onSubmitted: (_) => _send(),
-                  // Only worth showing near the limit.
+                  // Keeps the box focused after Enter, for the next question.
+                  onEditingComplete: _send,
                   buildCounter:
                       (
                         _, {
@@ -229,7 +262,9 @@ class _CoachPanelState extends State<CoachPanel> {
                       ? Text('$currentLength of $maxLength')
                       : null,
                   decoration: InputDecoration(
-                    hintText: 'Ask about your playing',
+                    hintText: _chat.resting
+                        ? 'Back tomorrow'
+                        : 'Ask about your playing',
                     isDense: true,
                     contentPadding: const EdgeInsets.all(14),
                     border: OutlineInputBorder(
@@ -255,7 +290,7 @@ class _CoachPanelState extends State<CoachPanel> {
                   tooltip: _chat.answering ? 'Stop' : 'Send',
                   onPressed: _chat.answering
                       ? _chat.stop
-                      : _input.text.trim().isEmpty
+                      : _input.text.trim().isEmpty || _chat.resting
                       ? null
                       : _send,
                   icon: Icon(_chat.answering ? Icons.stop : Icons.arrow_upward),

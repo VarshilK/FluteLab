@@ -10,12 +10,10 @@ abstract class ClickPlayer {
     required bool loop,
   });
 
-  /// Time into the current sound, or null when nothing is playing.
   Duration? get position;
   Future<void> stop();
 }
 
-/// Replaced in tests.
 ClickPlayer Function() createClickPlayer = SoloudClickPlayer.new;
 
 class SoloudClickPlayer implements ClickPlayer {

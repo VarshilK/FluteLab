@@ -48,7 +48,6 @@ AngleReading measureAngles(PoseFrame f) {
   );
 }
 
-/// Judges the last three seconds, so one odd frame never causes advice.
 class AngleJudge {
   static const seconds = 3.0;
   final _recent = <AngleReading>[];
@@ -62,7 +61,6 @@ class AngleJudge {
   bool get _ready =>
       _recent.length >= 15 && _recent.last.time - _recent.first.time > 2;
 
-  /// The median, or null when too few frames were clear.
   double? value(double? Function(AngleReading) pick) {
     final v = [for (final r in _recent) ?pick(r)]..sort();
     if (!_ready || v.length < 0.7 * _recent.length) return null;
@@ -78,7 +76,6 @@ class AngleJudge {
     return v.isNotEmpty && v.where(bad).length >= 0.7 * v.length;
   }
 
-  /// One suggestion at a time. Ranges are starting points, not standards.
   String get hint {
     if (!_ready) return 'Hold your playing position for a few seconds.';
     if (head == null || shoulders == null) {

@@ -2,24 +2,36 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-/// Where answers come from. The app never talks to an AI provider directly;
-/// the real version will call FluteLab's own server. See plan.md, section 7.
 abstract class Coach {
   /// Streams the answer in pieces as it is written. The last message in
   /// [conversation] is the question.
   Stream<String> ask(List<CoachMessage> conversation);
 }
 
-/// A problem with a message that is safe to show, such as a daily limit.
 class CoachException implements Exception {
-  const CoachException(this.message);
+  const CoachException(this.message, {this.canRetry = true, this.rest});
   final String message;
+  final bool canRetry;
+
+  /// Set when the daily limit was reached before the question was answered.
+  final CoachRest? rest;
 }
 
-/// Returns null until the server exists. Replaced in tests.
+class CoachRest {
+  const CoachRest(this.until, this.message);
+  final DateTime until;
+  final String message;
+
+  bool get active => DateTime.now().isBefore(until);
+}
+
+/// No questions can be sent until this has passed.
+final coachRest = ValueNotifier<CoachRest?>(null);
+
+const usedUp = 'You have used today\'s questions. The coach is back tomorrow.';
+
 Coach? Function() createCoach = () => null;
 
-/// A finished scale that the student can choose to attach to a question.
 class PracticeResult {
   const PracticeResult(this.title, this.details);
 
@@ -40,7 +52,6 @@ class CoachMessage {
   String text;
 }
 
-/// One conversation, kept in memory only.
 class CoachChat extends ChangeNotifier {
   static const maxLength = 500;
 
@@ -48,20 +59,21 @@ class CoachChat extends ChangeNotifier {
   final messages = <CoachMessage>[];
   StreamSubscription<String>? _answer;
   String? error;
+  bool canRetry = false;
 
   bool get connected => _coach != null;
   bool get answering => _answer != null;
+  bool get resting => coachRest.value?.active ?? false;
 
   void send(String text, {PracticeResult? attachment}) {
     final question = text.trim();
-    if (question.isEmpty || answering) return;
+    if (question.isEmpty || answering || resting) return;
     messages.add(CoachMessage.student(question, attachment: attachment));
     _ask();
   }
 
-  /// Asks the last question again after a failure.
   void retry() {
-    if (answering || messages.isEmpty) return;
+    if (answering || resting || messages.isEmpty) return;
     if (!messages.last.fromStudent) messages.removeLast();
     _ask();
   }
@@ -85,6 +97,16 @@ class CoachChat extends ChangeNotifier {
             notifyListeners();
           },
           onError: (Object e) {
+            if (e is CoachException && e.rest != null) {
+              coachRest.value = e.rest;
+              stop();
+              if (messages.lastOrNull == conversation.last) {
+                messages.removeLast();
+              }
+              notifyListeners();
+              return;
+            }
+            canRetry = e is! CoachException || e.canRetry;
             error = e is CoachException
                 ? e.message
                 : 'The coach could not answer. Check your connection and try '
@@ -100,7 +122,6 @@ class CoachChat extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Ends the current answer and keeps what has arrived.
   void stop() {
     _answer?.cancel();
     _answer = null;

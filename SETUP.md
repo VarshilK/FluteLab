@@ -22,6 +22,24 @@ flutter run -d <device id>
 
 iPhone builds need a Mac with Xcode. Angle Check is only in the web version for now.
 
+## Try the coach with the test server
+
+The test server gives canned answers, so no Anthropic account is needed. You need [Node.js](https://nodejs.org) 18 or later. In one terminal:
+
+```
+node server/mock_coach.mjs
+```
+
+In another:
+
+```
+flutter run -d chrome --dart-define=COACH_URL=http://localhost:8787/coach/chat
+```
+
+Questions starting with `/fail`, `/cut` or `/slow` test a server error, a dropped connection and a slow answer. Each device gets 5 questions a day; restart the server to reset. Without `COACH_URL`, the coach shows "Coming soon".
+
+On an Android emulator, use `http://10.0.2.2:8787/coach/chat` instead. A real phone needs your computer's network address, and Android and iPhone block plain `http` addresses unless you allow them for testing.
+
 ## Check your changes
 
 ```
@@ -39,4 +57,6 @@ flutter build web --release
 | `lib/data/` | Fingerings and scales |
 | `lib/vision/` | Camera and body angles |
 | `lib/features/` | One file for each page or tool |
+| `lib/coach/` | Ask Your Coach and its server connection |
+| `server/` | The test coach server |
 | `web/pose.js` | Body tracking in the browser |

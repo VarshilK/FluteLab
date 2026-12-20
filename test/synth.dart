@@ -5,7 +5,6 @@ import 'package:flutelab/audio/pitch.dart';
 
 const rate = 44100;
 
-/// A flute-like sound: a few harmonics plus breath noise.
 class Synth {
   final samples = <double>[];
   final _random = math.Random(1);
@@ -68,7 +67,6 @@ class Synth {
     return data.buffer.asUint8List();
   }
 
-  /// Delivered in uneven pieces, as a real microphone does.
   List<PitchReading> read() {
     final tracker = PitchTracker(sampleRate: rate);
     final all = bytes, out = <PitchReading>[];

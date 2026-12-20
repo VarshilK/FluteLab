@@ -42,7 +42,6 @@ class _TunerPageState extends State<TunerPage> {
     });
   }
 
-  /// The middle of the last few readings, or null without a clear note.
   double? get _hz {
     final heard = [for (final r in _recent) ?r.hz];
     if (heard.length < 4 || heard.length < _recent.length / 2) return null;
@@ -148,7 +147,6 @@ class _TunerPageState extends State<TunerPage> {
   }
 }
 
-/// 50 cents flat to 50 cents sharp, with the in-tune zone marked.
 class _GaugePainter extends CustomPainter {
   const _GaugePainter(this.cents, this.color, this.colors);
 

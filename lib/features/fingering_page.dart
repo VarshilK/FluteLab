@@ -139,7 +139,6 @@ class _Diagram extends StatelessWidget {
   }
 }
 
-/// The flute with its head joint on the left. Filled keys are pressed.
 class _FlutePainter extends CustomPainter {
   const _FlutePainter(this.keys, this.colors);
 

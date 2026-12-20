@@ -112,6 +112,7 @@ void main() {
     createMic = FakeMic.new;
     createClickPlayer = FakeClicks.new;
     createCoach = () => null;
+    coachRest.value = null;
     lastPractice.value = null;
     FakeMic.denied = false;
     settings.theme.value = ThemeMode.dark;
@@ -135,7 +136,6 @@ void main() {
     await tester.tap(find.text('AI Training'));
     await tester.pumpAndSettle();
     expect(find.text('Scales Practice'), findsOneWidget);
-    // Angle Check needs a browser, so it also waits in this test.
     expect(find.text('Coming soon'), findsNWidgets(2));
     expect(find.text('Ask Your Coach'), findsOneWidget);
 
@@ -228,7 +228,6 @@ void main() {
     await tester.pump();
     expect(find.text('20 cents sharp'), findsOneWidget);
 
-    // Leaving the page turns the microphone off.
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(mic.stopped, isTrue);
@@ -268,17 +267,17 @@ void main() {
     await coach.answer.close();
     await tester.pump();
 
-    // The result is attached once, not to every later question.
     await tester.enterText(find.byType(TextField), 'And then?');
     await tester.pump();
     await tester.tap(find.byTooltip('Send'));
     await tester.pump();
     expect(coach.asked.last, hasLength(3));
     expect(coach.asked.last.last.attachment, isNull);
-    coach.answer.addError(const CoachException('Daily limit reached.'));
+    coach.answer.addError(const CoachException('Server busy.'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Daily limit reached.'), findsOneWidget);
+    expect(find.text('Server busy.'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
     expect(find.text('Thinking'), findsNothing);
 
     await tester.tap(find.text('Try again'));
@@ -290,6 +289,39 @@ void main() {
     await tester.pump();
     expect(find.text('Partial'), findsOneWidget);
     expect(coach.answer.hasListener, isFalse);
+  });
+
+  testWidgets('the daily limit stops new questions', (tester) async {
+    final coach = FakeCoach();
+    createCoach = () => coach;
+    await open(tester, training: true);
+    await tester.tap(find.text('Give me a 15 minute warm-up'));
+    await tester.pump();
+    coach.answer.addError(
+      CoachException(
+        'The coach is resting until tomorrow.',
+        canRetry: false,
+        rest: CoachRest(
+          DateTime.now().add(const Duration(hours: 1)),
+          'The coach is resting until tomorrow.',
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('The coach is resting until tomorrow.'), findsOneWidget);
+    expect(find.text('What are you working on?'), findsOneWidget);
+    expect(find.text('Thinking'), findsNothing);
+    expect(find.text('Try again'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
+    final suggestion = find.ancestor(
+      of: find.text('How do I start learning vibrato?'),
+      matching: find.byType(OutlinedButton),
+    );
+    expect(tester.widget<OutlinedButton>(suggestion).enabled, isFalse);
+    await tester.tap(suggestion, warnIfMissed: false);
+    await tester.pump();
+    expect(coach.asked, hasLength(1));
   });
 
   testWidgets('the phone keyboard leaves room for the coach', (tester) async {
@@ -364,7 +396,6 @@ void main() {
     expect(find.text('F♯'), findsOneWidget);
     await press(tester, 'B♭');
     expect(find.text('G♭'), findsOneWidget);
-    // G flat minor would need a double flat, so this one stays F sharp.
     await press(tester, 'Natural minor');
     expect(find.text('F♯'), findsOneWidget);
   });

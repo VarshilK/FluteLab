@@ -49,7 +49,6 @@ class _AnglePageState extends State<AnglePage> {
       await _camera.start((frame) {
         if (!mounted || take != _take) return;
         _judge.add(measureAngles(frame));
-        // Often enough to follow, slow enough to read.
         if (frame.time - _shown < 0.4) return;
         setState(() {
           _shown = frame.time;

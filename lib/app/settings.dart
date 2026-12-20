@@ -8,13 +8,10 @@ class Settings {
 
   final theme = ValueNotifier(ThemeMode.dark);
 
-  /// Tuning reference for A4, in Hz.
   final a4 = ValueNotifier(440);
 
-  /// Names black-key notes as flats (B♭) instead of sharps (A♯).
   final flats = ValueNotifier(false);
 
-  /// Scales Practice marks notes during playing, not only at the end.
   final liveMarks = ValueNotifier(true);
 
   Future<void> load() async {

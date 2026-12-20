@@ -39,7 +39,6 @@ class _ScalesPageState extends State<ScalesPage>
   late List<WrittenNote> _scale = _build();
   List<NoteGrade>? _grades;
 
-  /// Grades shown on the staff, by note.
   Map<int, NoteGrade> _marks = const {};
   bool _ownPulse = false;
   String? _soundError;
@@ -82,7 +81,6 @@ class _ScalesPageState extends State<ScalesPage>
 
   List<(int, int)> get _keys => tonicsFor(_type, flats: settings.flats.value);
 
-  /// Keeps the same key when only its name changes.
   void _respell() {
     int pitch((int, int) t) => WrittenNote(t.$1, t.$2, 4).midi;
     _tonic = _keys.firstWhere((t) => pitch(t) == pitch(_tonic));
@@ -115,7 +113,6 @@ class _ScalesPageState extends State<ScalesPage>
     _clock
       ..reset()
       ..start();
-    // Begin the count-in only once the microphone is really delivering sound.
     final heard = Completer<void>();
     final started = await _mic.start((bytes) {
       _bytes += bytes.length;
@@ -149,7 +146,6 @@ class _ScalesPageState extends State<ScalesPage>
   void _tick() {
     final beat = ((_now - _clickStart!) / _beatSeconds).floor() - _countIn;
     if (beat != _beat) setState(() => _beat = beat);
-    // One extra beat lets the last note ring.
     if (beat > _scale.length) {
       _finish();
     } else if (settings.liveMarks.value && beat >= 0 && _now - _marked > 0.1) {
@@ -205,7 +201,6 @@ class _ScalesPageState extends State<ScalesPage>
     });
   }
 
-  /// What the student can attach to a coach question.
   PracticeResult _result(List<NoteGrade> grades) {
     final right = grades.where((g) => g.rightNote).length;
     final key = WrittenNote(_tonic.$1, _tonic.$2, 4).pitchName;
@@ -232,7 +227,6 @@ class _ScalesPageState extends State<ScalesPage>
       },
   };
 
-  /// What was wrong with the latest marked note, for showing during a take.
   String get _latest {
     if (_marks.isEmpty) return '';
     final i = _marks.keys.reduce((a, b) => a > b ? a : b);
@@ -411,7 +405,6 @@ class _Results extends StatelessWidget {
   static String _heard(NoteGrade g) =>
       midiName(g.playedMidi!, flats: settings.flats.value);
 
-  /// What to say about a note, or null when nothing needs fixing.
   static String? _issue(NoteGrade g) {
     final ms = ((g.offset ?? 0).abs() * 1000).round();
     final parts = [

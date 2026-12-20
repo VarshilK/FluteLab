@@ -53,7 +53,6 @@ Uint8List renderClicks({
   return wav.buffer.asUint8List();
 }
 
-/// Peak level of each 5 ms of audio, used to find clicks precisely.
 class Envelope {
   Envelope({this.sampleRate = 44100}) : _block = sampleRate ~/ 200;
 

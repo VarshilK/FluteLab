@@ -595,6 +595,14 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - The flute angle and its advice now use this line, not the hand.
 - Checked on openly licensed photos, including seven of silver flutes, and in the app with three of them as the camera picture. Not yet tested with a live player or on a phone.
 
+### 2026-12-20: coach test server, fewer comments (uncommitted)
+
+- `server/mock_coach.mjs` answers with canned text using the same protocol the real server will use, including the daily limits. Nothing is sent to Anthropic. See SETUP.md.
+- The app connects to a server when built with `--dart-define=COACH_URL=...`. Answers stream on the web, Android and iPhone. A random device ID, stored on the device, lets the server count each device's daily questions.
+- Each answer tells the app how many questions are left today and when they reset. After the last one, the text box and suggested questions are disabled until the reset, even after a reload. If the limit is hit some other way, such as the shared daily total running out, the unanswered question is removed and the same notice shows.
+- Pressing Enter to send no longer leaves the web text box looking active but not accepting typing.
+- Removed most code comments. The ones left explain units, sign conventions, the fingering table's letters and the reasoning behind the measurements. The web files, which anyone can read in the browser, keep almost none.
+
 ### Audit issue status
 
 | Status | Issues |

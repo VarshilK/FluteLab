@@ -26,7 +26,6 @@ class _MetronomePageState extends State<MetronomePage>
   int _bpm = 80;
   int _beats = 4;
 
-  /// What the current sound was made with.
   int _playingBpm = 80;
   int? _beat;
   bool _running = false;
@@ -94,7 +93,6 @@ class _MetronomePageState extends State<MetronomePage>
     });
   }
 
-  /// Waits for the slider or button to settle before restarting the sound.
   void _change({int? bpm, int? beats}) {
     setState(() {
       _bpm = (bpm ?? _bpm).clamp(_min, _max);

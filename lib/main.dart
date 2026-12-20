@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'app/settings.dart';
 import 'app/shell.dart';
 import 'app/theme.dart';
+import 'coach/http_coach.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await settings.load();
+  await connectCoach();
   runApp(const FluteLabApp());
 }
 

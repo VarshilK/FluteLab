@@ -8,7 +8,6 @@ import '../vision/pose_camera.dart';
 import 'angle_page.dart';
 import 'scales_page.dart';
 
-/// The practice tools with the coach filling the rest of the screen.
 class AITrainingPage extends StatefulWidget {
   const AITrainingPage({super.key});
 
@@ -26,14 +25,12 @@ class _AITrainingPageState extends State<AITrainingPage> {
     ),
   ];
 
-  /// Keeps the conversation when the layout changes.
   final _coachKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final wide = box.maxWidth >= 820;
-      // The phone keyboard needs the room more than the tools do.
       final typing = !wide && View.of(context).viewInsets.bottom > 0;
       final coach = CoachPanel(key: _coachKey);
       return SingleChildScrollView(

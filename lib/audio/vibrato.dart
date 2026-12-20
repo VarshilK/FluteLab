@@ -16,7 +16,6 @@ class VibratoResult {
 
   final VibratoState state;
 
-  /// Pulses per second.
   final double? rate;
 
   /// Pitch swing either side of the note, in cents.
@@ -28,11 +27,9 @@ class VibratoResult {
   /// 0 to 1: how closely the pulse follows a regular wave.
   final double? evenness;
 
-  /// Cents from the centre of the note, for drawing.
   final List<double> trace;
 }
 
-/// Analyses the last two seconds of [readings].
 VibratoResult analyseVibrato(
   List<PitchReading> readings, {
   int sampleRate = 44100,
@@ -53,7 +50,6 @@ VibratoResult analyseVibrato(
   final midi = [for (final r in voiced) hzToMidi(r.hz!)];
   final centre = median(midi);
   final cents = [for (final m in midi) (m - centre) * 100];
-  // More than a semitone away: the player changed notes.
   if (cents.any((c) => c.abs() > 120)) {
     return const VibratoResult(VibratoState.listening);
   }
@@ -86,7 +82,6 @@ VibratoResult analyseVibrato(
   );
 }
 
-/// Strongest regular wave between 3 and 9 Hz after removing slow drift.
 ({double rate, double size, double regularity}) _fit(
   List<double> t,
   List<double> raw,

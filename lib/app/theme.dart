@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Music symbols are missing from many system fonts, so the app carries them.
 const musicFont = 'FluteLabMusic';
 
 final lightTheme = _build(

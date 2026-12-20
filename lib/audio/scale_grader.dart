@@ -31,7 +31,6 @@ class PlayedNote {
   double end = 0;
   final pitches = <double>[];
 
-  /// Cents from [midi], using the steady middle of the note.
   double get cents {
     final cut = pitches.length ~/ 5;
     final middle = pitches.sublist(cut, pitches.length - cut);
@@ -63,7 +62,6 @@ List<PlayedNote> findNotes(
       ..pitches.add(midi)
       ..end = r.time;
   }
-  // Drop the brief sounds between notes, then rejoin notes they had split.
   final minimum = math.max(0.06, 0.12 * beat);
   final kept = <PlayedNote>[];
   for (final n in notes) {
@@ -80,8 +78,6 @@ List<PlayedNote> findNotes(
   return kept;
 }
 
-/// Grades a performance. [start] is when the first note was due. Notes are
-/// aligned in sequence, so one skipped note does not spoil the rest.
 List<NoteGrade> gradeScale({
   required List<PitchReading> readings,
   required List<WrittenNote> scale,
@@ -227,7 +223,6 @@ Map<int, NoteGrade> gradeSoFar({
   };
 }
 
-/// One plain sentence about the most useful thing to fix.
 String practiceTip(List<NoteGrade> grades, List<WrittenNote> scale) {
   String names(bool Function(NoteGrade) test) => {
     for (var i = 0; i < grades.length; i++)

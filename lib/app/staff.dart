@@ -8,7 +8,6 @@ import 'theme.dart';
 const _gap = 9.0;
 const _clefWidth = 44.0;
 
-/// Notes on a treble staff, wrapped to as many lines as needed.
 class StaffView extends StatelessWidget {
   const StaffView({
     super.key,
@@ -20,7 +19,6 @@ class StaffView extends StatelessWidget {
 
   final List<WrittenNote> notes;
 
-  /// Colour of individual notes, by position.
   final Map<int, Color> colors;
   final int? current;
   final bool showNames;
@@ -28,7 +26,6 @@ class StaffView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final steps = notes.map((n) => n.staffStep);
-    // Room for ledger lines, stems and names.
     final above = math.max(0, steps.reduce(math.max) - 8) * _gap / 2 + 22;
     final below = math.max(0, -steps.reduce(math.min)) * _gap / 2 + 24;
     final rowHeight = above + 4 * _gap + below + (showNames ? 18 : 0);
@@ -97,7 +94,6 @@ class _StaffPainter extends CustomPainter {
         final y = bottom(row) - i * _gap;
         canvas.drawLine(Offset(0, y), Offset(size.width, y), _line);
       }
-      // The clef curls around the G line.
       _glyph(canvas, '𝄞', 4 * _gap, 20, bottom(row) - _gap, scheme.onSurface);
     }
     for (var i = 0; i < view.notes.length; i++) {
@@ -157,8 +153,6 @@ class _StaffPainter extends CustomPainter {
     }
   }
 
-  /// Draws a music symbol centred on [x] at the staff height [y].
-  /// Sharps and flats are raised in the font so they line up in normal text.
   void _glyph(
     Canvas canvas,
     String symbol,

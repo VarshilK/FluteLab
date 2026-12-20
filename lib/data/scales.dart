@@ -1,4 +1,3 @@
-/// A written note: letter, accidental and octave, so it is spelled correctly.
 class WrittenNote {
   const WrittenNote(this.letter, this.accidental, this.octave);
 

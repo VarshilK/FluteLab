@@ -16,7 +16,6 @@ class _VibratoPageState extends State<VibratoPage> {
   late final MicSession _mic;
   VibratoState _live = VibratoState.listening;
 
-  /// Kept after the note ends so it can be read.
   VibratoResult? _last;
 
   @override
@@ -149,7 +148,6 @@ class _VibratoPageState extends State<VibratoPage> {
   }
 }
 
-/// Pitch over the last two seconds, around the centre of the note.
 class _TracePainter extends CustomPainter {
   const _TracePainter(this.trace, this.colors);
 

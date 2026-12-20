@@ -1,5 +1,3 @@
-// Body tracking for Angle Check. Video is analysed here, in the browser, and is
-// never saved or sent. Only the tracking library and model are downloaded.
 import { findFlute } from './flute.js';
 
 const LIBRARY = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.5.0';
@@ -23,12 +21,9 @@ async function loadTracker() {
   return create('GPU').catch(() => create('CPU'));
 }
 
-// The flute's two ends in image pixels, or null when it is not clearly seen in
-// playing position.
 function locateFlute(video, reader, points, width, height) {
   const clear = (least, ...ids) =>
     ids.every((i) => points[i].visibility > least);
-  // The flute often hides the hand, which only says where to look.
   if (!points || !clear(0.5, 9, 10, 11, 12) || !clear(0.2, 18, 20)) return null;
   const middle = (a, b) => [
     ((points[a].x + points[b].x) / 2) * width,
@@ -36,7 +31,6 @@ function locateFlute(video, reader, points, width, height) {
   ];
   const mouth = middle(9, 10);
   const hand = middle(18, 20);
-  // The right hand must be out to the side and near mouth height.
   const reach = mouth[0] - hand[0];
   const shoulders = Math.abs(points[11].x - points[12].x) * width;
   if (reach < 0.4 * shoulders || Math.abs(hand[1] - mouth[1]) > 1.3 * reach) {
@@ -131,13 +125,11 @@ async function start(host, onFrame) {
       }
       const now = performance.now();
       const points = pose.detectForVideo(video, now).landmarks[0];
-      // Ten searches a second is plenty and keeps phones smooth.
       if (!points || now - searched > 95) {
         searched = now;
         flute = locateFlute(video, reader, points, width, height);
       }
       drawLines(context, points, flute, width, height);
-      // The body points, then the crown and foot ends of the flute.
       const data = new Float32Array(points ? points.length * 3 + 6 : 0);
       points?.forEach((p, i) =>
         data.set([p.x * width, p.y * height, p.visibility ?? 0], i * 3),

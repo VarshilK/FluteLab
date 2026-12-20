@@ -22,7 +22,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
-  # Both fonts are under the SIL Open Font License; see assets/fonts.
   fonts:
     - family: Inter
       fonts:
