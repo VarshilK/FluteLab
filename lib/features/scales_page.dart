@@ -37,6 +37,9 @@ class _ScalesPageState extends State<ScalesPage>
 
   late List<WrittenNote> _scale = _build();
   List<NoteGrade>? _grades;
+
+  /// Grades shown on the staff, by note.
+  Map<int, NoteGrade> _marks = const {};
   bool _ownPulse = false;
   String? _soundError;
 
@@ -48,6 +51,7 @@ class _ScalesPageState extends State<ScalesPage>
   int _bytes = 0;
   double? _micZero;
   double? _clickStart;
+  double _marked = 0;
 
   /// Beats since the first note was due; negative during the count-in.
   int? _beat;
@@ -90,6 +94,7 @@ class _ScalesPageState extends State<ScalesPage>
     change();
     _respell();
     _grades = null;
+    _marks = const {};
   });
 
   Future<void> _start() async {
@@ -100,8 +105,10 @@ class _ScalesPageState extends State<ScalesPage>
     _micZero = null;
     _clickStart = null;
     _beat = null;
+    _marked = 0;
     setState(() {
       _grades = null;
+      _marks = const {};
       _soundError = null;
     });
     _clock
@@ -142,7 +149,12 @@ class _ScalesPageState extends State<ScalesPage>
     final beat = ((_now - _clickStart!) / _beatSeconds).floor() - _countIn;
     if (beat != _beat) setState(() => _beat = beat);
     // One extra beat lets the last note ring.
-    if (beat > _scale.length) _finish();
+    if (beat > _scale.length) {
+      _finish();
+    } else if (settings.liveMarks.value && beat >= 0 && _now - _marked > 0.1) {
+      _marked = _now;
+      _markLive();
+    }
   }
 
   void _cancel() {
@@ -153,46 +165,60 @@ class _ScalesPageState extends State<ScalesPage>
     _clickStart = null;
   }
 
-  void _finish() {
-    final beat = _beatSeconds;
-    final clicksAt = _clickStart! - _micZero!;
-    final delay = findClickDelay(_envelope, [
-      for (var i = 0; i < _countIn; i++) clicksAt + i * beat,
-    ]);
-    List<NoteGrade> grade(double extra) => gradeScale(
+  double get _clicksAt => _clickStart! - _micZero!;
+  double get _firstNote => _clicksAt + _countIn * _beatSeconds;
+
+  double? _soundDelay() => findClickDelay(_envelope, [
+    for (var i = 0; i < _countIn; i++) _clicksAt + i * _beatSeconds,
+  ]);
+
+  void _markLive() {
+    final marks = gradeSoFar(
       readings: _readings,
       scale: _scale,
-      start: clicksAt + _countIn * beat + extra,
-      beat: beat,
+      start: _firstNote,
+      beat: _beatSeconds,
+      now: _now - _micZero!,
+      delay: _soundDelay(),
       a4: settings.a4.value.toDouble(),
     );
-    var grades = grade(delay ?? 0.1);
-    // Without hearing the clicks, the sound delay of this device is unknown.
-    // Judge the notes against the player's own average instead.
-    if (delay == null) {
-      final offsets = [
-        for (final g in grades)
-          if (g.rightNote) ?g.offset,
-      ];
-      if (offsets.length >= 3) grades = grade(0.1 + median(offsets));
-    }
+    setState(() => _marks = marks);
+  }
+
+  void _finish() {
+    final delay = _soundDelay();
+    final take = gradeTake(
+      readings: _readings,
+      scale: _scale,
+      start: _firstNote,
+      beat: _beatSeconds,
+      delay: delay,
+      a4: settings.a4.value.toDouble(),
+    );
     _mic.stop();
     setState(() {
-      _grades = grades;
-      _ownPulse = delay == null && grades.any((g) => g.rightNote);
+      _grades = take.grades;
+      _marks = take.grades.asMap();
+      _ownPulse = delay == null && take.grades.any((g) => g.rightNote);
     });
   }
 
   Map<int, Color> _noteColors(ColorScheme colors) => {
-    if (_grades case final grades?)
-      for (var i = 0; i < grades.length; i++)
-        i: switch (grades[i].status) {
-          NoteStatus.correct =>
-            grades[i].cents!.abs() > 15 ? colors.caution : colors.good,
-          NoteStatus.early || NoteStatus.late => colors.caution,
-          _ => colors.bad,
-        },
+    for (final MapEntry(key: i, value: g) in _marks.entries)
+      i: switch (g.status) {
+        NoteStatus.correct =>
+          g.cents!.abs() > 15 ? colors.caution : colors.good,
+        NoteStatus.early || NoteStatus.late => colors.caution,
+        _ => colors.bad,
+      },
   };
+
+  /// What was wrong with the latest marked note, for showing during a take.
+  String get _latest {
+    if (_marks.isEmpty) return '';
+    final i = _marks.keys.reduce((a, b) => a > b ? a : b);
+    return '${_scale[i].name}: ${_Results._issue(_marks[i]!) ?? 'good'}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -225,6 +251,8 @@ class _ScalesPageState extends State<ScalesPage>
                         color: colors.primary,
                       ),
                     ),
+                    if (settings.liveMarks.value)
+                      Text(_latest, textAlign: TextAlign.center),
                     const SizedBox(height: 12),
                   ],
                   StaffView(
@@ -268,6 +296,27 @@ class _ScalesPageState extends State<ScalesPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          row(
+            'Mode',
+            SegmentedButton(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: true, label: Text('Practice')),
+                ButtonSegment(value: false, label: Text('Test')),
+              ],
+              selected: {settings.liveMarks.value},
+              onSelectionChanged: (s) =>
+                  setState(() => settings.liveMarks.value = s.first),
+            ),
+          ),
+          Text(
+            settings.liveMarks.value
+                ? 'See your marks as you play.'
+                : 'See your marks only at the end.',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
           row(
             'Key',
             DropdownButton(

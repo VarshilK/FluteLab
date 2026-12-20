@@ -51,6 +51,10 @@ class FluteNote {
   final Fingering fingering;
   final Fingering? alternate;
 
+  /// Every name of the note, starting with the preferred one.
+  List<WrittenNote> names({required bool flats}) =>
+      flats ? [?flat, sharp] : [sharp, ?flat];
+
   /// The name to show, using the flat when asked and when there is one.
   WrittenNote written({required bool flats}) => (flats ? flat : null) ?? sharp;
 }

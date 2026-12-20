@@ -161,6 +161,72 @@ List<NoteGrade> gradeScale({
   return grades;
 }
 
+/// Grades a take whose first note was due at [start], before sound delay.
+/// Without a measured [delay], timing is judged against the player's own
+/// average. [timed] is false when there is too little playing even for that.
+({List<NoteGrade> grades, bool timed}) gradeTake({
+  required List<PitchReading> readings,
+  required List<WrittenNote> scale,
+  required double start,
+  required double beat,
+  required double? delay,
+  double a4 = 440,
+}) {
+  List<NoteGrade> grade(double extra) => gradeScale(
+    readings: readings,
+    scale: scale,
+    start: start + extra,
+    beat: beat,
+    a4: a4,
+  );
+  final grades = grade(delay ?? 0.1);
+  if (delay != null) return (grades: grades, timed: true);
+  final offsets = [
+    for (final g in grades)
+      if (g.rightNote) ?g.offset,
+  ];
+  return offsets.length < 3
+      ? (grades: grades, timed: false)
+      : (grades: grade(0.1 + median(offsets)), timed: true);
+}
+
+/// Marks for the notes played by [now], for showing during a take. A right
+/// note appears at once. Anything else waits until the note is surely over, so
+/// a mark never flashes up only because the sound has not arrived yet.
+Map<int, NoteGrade> gradeSoFar({
+  required List<PitchReading> readings,
+  required List<WrittenNote> scale,
+  required double start,
+  required double beat,
+  required double now,
+  required double? delay,
+  double a4 = 440,
+}) {
+  final begun = ((now - start) / beat).floor() + 1;
+  if (begun < 1) return const {};
+  final (:grades, :timed) = gradeTake(
+    readings: readings,
+    scale: scale.sublist(0, math.min(begun, scale.length)),
+    start: start,
+    beat: beat,
+    delay: delay,
+    a4: a4,
+  );
+  const settle = 0.15;
+  final over = (now - start - (delay ?? 0.1) - settle) / beat;
+  return {
+    for (final (i, g) in grades.indexed)
+      if (g.rightNote || i + 1 <= over)
+        i: g.rightNote && !timed
+            ? NoteGrade(
+                NoteStatus.correct,
+                cents: g.cents,
+                playedMidi: g.playedMidi,
+              )
+            : g,
+  };
+}
+
 /// One plain sentence about the most useful thing to fix.
 String practiceTip(List<NoteGrade> grades, List<WrittenNote> scale) {
   String names(bool Function(NoteGrade) test) => {

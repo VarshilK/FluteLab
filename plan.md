@@ -570,6 +570,11 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - In Scales Practice it renames a key only when both names are standard, such as F♯ and G♭ major. Other keys keep their correct spelling: A♯ major, for example, would need double sharps.
 - Names of flute keys, such as the B♭ thumb key, do not change.
 
+### 2026-12-19: live marks (uncommitted)
+
+- Scales Practice has two modes. **Practice** colors each note and names any problem while you play. **Test** shows marks only at the end. Practice is the default, and the choice is saved.
+- The Fingering Chart title and staff show both names again, with the chosen one first.
+
 ### Audit issue status
 
 | Status | Issues |

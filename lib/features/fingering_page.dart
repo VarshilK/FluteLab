@@ -26,7 +26,7 @@ class _FingeringPageState extends State<FingeringPage> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final note = fluteNotes[_index];
-    final written = note.written(flats: flats);
+    final names = note.names(flats: flats);
     // The top C belongs with the high octave.
     final octave = (_index ~/ 12).clamp(0, 2);
     final first = octave * 12;
@@ -73,15 +73,15 @@ class _FingeringPageState extends State<FingeringPage> {
                 children: [
                   Expanded(
                     child: Text(
-                      written.name,
+                      names.map((n) => n.name).join(' / '),
                       style: theme.textTheme.headlineMedium!.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                   SizedBox(
-                    width: 100,
-                    child: StaffView(notes: [written], showNames: false),
+                    width: 130,
+                    child: StaffView(notes: names, showNames: false),
                   ),
                 ],
               ),

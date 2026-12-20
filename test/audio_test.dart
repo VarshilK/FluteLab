@@ -218,6 +218,45 @@ void main() {
       expect(practiceTip(g, scale), contains(scale[6].name));
     });
 
+    test('live marks appear as notes are played and never too soon', () {
+      final s = Synth()..silence(start + 0.12);
+      for (var i = 0; i < scale.length; i++) {
+        if (i == 5) {
+          s.silence(beat);
+        } else {
+          s.tone(midiToHz(scale[i].midi + (i == 3 ? 1 : 0)), beat);
+        }
+      }
+      final all = s.read();
+      for (final delay in [0.12, null]) {
+        final firstSeen = <int, double>{};
+        for (var now = 0.0; now < start + beat * 16; now += 0.1) {
+          final marks = gradeSoFar(
+            readings: all.where((r) => r.time <= now).toList(),
+            scale: scale,
+            start: start,
+            beat: beat,
+            now: now,
+            delay: delay,
+          );
+          for (final MapEntry(key: i, value: g) in marks.entries) {
+            firstSeen.putIfAbsent(i, () => now);
+            expect(g.status, switch (i) {
+              3 => NoteStatus.wrongNote,
+              5 => NoteStatus.missed,
+              _ => NoteStatus.correct,
+            }, reason: 'note $i at $now, delay $delay');
+          }
+        }
+        expect(firstSeen, hasLength(scale.length));
+        for (final MapEntry(key: i, value: at) in firstSeen.entries) {
+          final due = start + i * beat;
+          final wrong = i == 3 || i == 5;
+          expect(at, inInclusiveRange(due, due + (wrong ? 1.7 : 0.8) * beat));
+        }
+      }
+    });
+
     test('silence is never graded as playing', () {
       final g = play(List.filled(scale.length, null));
       expect(g.every((n) => n.status == NoteStatus.missed), isTrue);

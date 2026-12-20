@@ -101,6 +101,7 @@ void main() {
     settings.theme.value = ThemeMode.dark;
     settings.a4.value = 440;
     settings.flats.value = false;
+    settings.liveMarks.value = true;
   });
 
   testWidgets('three pages, and only the coach is unfinished on web', (
@@ -241,8 +242,7 @@ void main() {
   testWidgets('fingering chart shows alternates', (tester) async {
     await open(tester, tool: 'Fingering Chart');
     await press(tester, 'A♯4');
-    expect(find.text('A♯4'), findsNWidgets(2));
-    expect(find.textContaining('B♭4'), findsNothing);
+    expect(find.text('A♯4 / B♭4'), findsOneWidget);
     expect(find.text('Alternate'), findsOneWidget);
     expect(find.text('Left hand: B♭ thumb key, 1'), findsOneWidget);
     await press(tester, 'High');
@@ -264,7 +264,7 @@ void main() {
     await tester.tap(find.text('Fingering Chart'));
     await tester.pumpAndSettle();
     await press(tester, 'B♭4');
-    expect(find.text('B♭4'), findsNWidgets(2));
+    expect(find.text('B♭4 / A♯4'), findsOneWidget);
     expect(find.text('A♯4'), findsNothing);
   });
 
@@ -280,6 +280,14 @@ void main() {
     // G flat minor would need a double flat, so this one stays F sharp.
     await press(tester, 'Natural minor');
     expect(find.text('F♯'), findsOneWidget);
+  });
+
+  testWidgets('scales practice offers practice and test modes', (tester) async {
+    await open(tester, tool: 'Scales Practice', training: true);
+    expect(find.text('See your marks as you play.'), findsOneWidget);
+    await press(tester, 'Test');
+    expect(settings.liveMarks.value, isFalse);
+    expect(find.text('See your marks only at the end.'), findsOneWidget);
   });
 
   testWidgets('the sharp or flat choice is saved', (tester) async {
