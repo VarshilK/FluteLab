@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/metronome_settings.dart';
 import '../app/settings.dart';
 import '../app/widgets.dart';
 
@@ -83,6 +84,13 @@ class AboutPage extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+              const Divider(height: 1),
+              const _Setting('Metronome sound', ClickSoundPicker()),
+              const Divider(height: 1),
+              const _Setting(
+                'Metronome changes color on each click',
+                BeatColorsSwitch(),
               ),
             ],
           ),

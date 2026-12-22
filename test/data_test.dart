@@ -76,6 +76,14 @@ void main() {
       }
     });
 
+    test('only C major starts an octave higher', () {
+      String first((int, int) tonic, ScaleType type) =>
+          buildScale(tonic, type, octaves: 1, descend: true).first.name;
+      expect(first((0, 0), ScaleType.major), 'C5');
+      expect(first((0, 0), ScaleType.minor), 'C4');
+      expect(first((1, 0), ScaleType.major), 'D4');
+    });
+
     test('staff positions', () {
       expect(const WrittenNote(2, 0, 4).staffStep, 0); // E4, bottom line
       expect(const WrittenNote(3, 0, 5).staffStep, 8); // F5, top line

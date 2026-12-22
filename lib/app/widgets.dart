@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import 'settings.dart';
@@ -40,6 +42,7 @@ class ToolPage extends StatelessWidget {
     required this.children,
     this.namesNotes = false,
     this.fill = false,
+    this.maxWidth,
     this.footer,
   });
 
@@ -48,10 +51,13 @@ class ToolPage extends StatelessWidget {
   final bool namesNotes;
 
   final bool fill;
+  final double? maxWidth;
 
   /// Stays at the bottom of the window while [children] scroll.
   final Widget? footer;
   final List<Widget> children;
+
+  double get _width => maxWidth ?? (fill ? 760 : 1080);
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -66,11 +72,7 @@ class ToolPage extends StatelessWidget {
       ],
     ),
     body: SafeArea(
-      child: _Centred(
-        maxWidth: fill ? 760 : 1080,
-        fill: fill,
-        children: children,
-      ),
+      child: _Centred(maxWidth: _width, fill: fill, children: children),
     ),
     bottomNavigationBar: footer == null
         ? null
@@ -81,7 +83,7 @@ class ToolPage extends StatelessWidget {
               child: Center(
                 heightFactor: 1,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1080),
+                  constraints: BoxConstraints(maxWidth: math.min(1080, _width)),
                   child: footer,
                 ),
               ),

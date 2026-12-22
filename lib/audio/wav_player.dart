@@ -13,6 +13,7 @@ class WavPlayer {
   AudioSource? _source;
   SoundHandle? _handle;
   int _request = 0;
+  double _volume = 1;
 
   static Future<void> _ready() async {
     if (_engine.isInitialized) return;
@@ -26,7 +27,12 @@ class WavPlayer {
     }
   }
 
-  Future<void> play(Uint8List Function() render, {bool loop = false}) async {
+  Future<void> play(
+    Uint8List Function() render, {
+    bool loop = false,
+    double volume = 1,
+  }) async {
+    _volume = volume;
     final request = ++_request;
     await _ready();
     if (request != _request) return;
@@ -37,7 +43,15 @@ class WavPlayer {
       return;
     }
     _source = source;
-    _handle = _engine.play(source, looping: loop);
+    _handle = _engine.play(source, looping: loop, volume: _volume);
+  }
+
+  /// Changes the volume, from 0 to 1, without restarting the sound.
+  void setVolume(double volume) {
+    _volume = volume;
+    final handle = _handle;
+    if (handle == null || !_engine.getIsValidVoiceHandle(handle)) return;
+    _engine.setVolume(handle, volume);
   }
 
   Duration? get position {

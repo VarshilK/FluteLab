@@ -1,10 +1,27 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../app/metronome_settings.dart';
+import '../app/settings.dart';
+import '../app/theme.dart';
 import '../app/widgets.dart';
 import '../audio/click_player.dart';
+
+/// The Italian tempo name, using the ranges printed on most metronomes.
+String tempoName(int bpm) => switch (bpm) {
+  < 40 => 'Grave',
+  < 60 => 'Largo',
+  < 66 => 'Larghetto',
+  < 76 => 'Adagio',
+  < 108 => 'Andante',
+  < 120 => 'Moderato',
+  < 168 => 'Allegro',
+  < 200 => 'Presto',
+  _ => 'Prestissimo',
+};
 
 class MetronomePage extends StatefulWidget {
   const MetronomePage({super.key});
@@ -35,6 +52,9 @@ class _MetronomePageState extends State<MetronomePage>
   void initState() {
     super.initState();
     _ticker = createTicker((_) => _showBeat());
+    settings.clickSound.addListener(_change);
+    settings.clickVolume.addListener(_setVolume);
+    settings.beatColors.addListener(_redraw);
     _lifecycle = AppLifecycleListener(
       onHide: () {
         if (_running) _stop();
@@ -44,12 +64,23 @@ class _MetronomePageState extends State<MetronomePage>
 
   @override
   void dispose() {
+    settings.clickSound.removeListener(_change);
+    settings.clickVolume.removeListener(_setVolume);
+    settings.beatColors.removeListener(_redraw);
     _restart?.cancel();
     _ticker.dispose();
     _lifecycle.dispose();
     _player.stop();
     super.dispose();
   }
+
+  // Hearing is not linear: squaring makes the slider feel even.
+  double get _volume =>
+      math.pow(settings.clickVolume.value / 100, 2).toDouble();
+
+  void _setVolume() => _player.setVolume(_volume);
+
+  void _redraw() => setState(() {});
 
   void _showBeat() {
     final at = _player.position;
@@ -66,6 +97,8 @@ class _MetronomePageState extends State<MetronomePage>
         beats: _beats,
         accentEvery: _beats,
         loop: true,
+        sound: settings.clickSound.value,
+        volume: _volume,
       );
     } catch (_) {
       if (!mounted) return;
@@ -116,9 +149,40 @@ class _MetronomePageState extends State<MetronomePage>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final beat = _beat;
+    final flash = beat != null && settings.beatColors.value
+        ? colors.beats[beat % colors.beats.length]
+        : null;
     return ToolPage(
       title: 'Metronome',
       fill: true,
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error != null) ...[
+            Flexible(child: SingleChildScrollView(child: ErrorNote(_error))),
+            const SizedBox(height: 12),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _tap,
+                  child: const Text('Tap tempo'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: StartButton(
+                  running: _running,
+                  onPressed: _running ? _stop : _start,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
       children: [
         Expanded(
           child: Panel(
@@ -135,9 +199,11 @@ class _MetronomePageState extends State<MetronomePage>
                         margin: const EdgeInsets.symmetric(horizontal: 7),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: i == _beat ? colors.primary : null,
+                          color: i == beat ? flash ?? colors.primary : null,
                           border: Border.all(
-                            color: i == 0 || i == _beat
+                            color: i == beat
+                                ? flash ?? colors.primary
+                                : i == 0
                                 ? colors.primary
                                 : colors.outline,
                             width: 2,
@@ -164,12 +230,20 @@ class _MetronomePageState extends State<MetronomePage>
                               style: theme.textTheme.displayLarge!.copyWith(
                                 fontSize: 88,
                                 fontWeight: FontWeight.w700,
+                                color: flash,
                               ),
                             ),
                           ),
                           Text(
                             'BPM',
                             style: TextStyle(color: colors.onSurfaceVariant),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            tempoName(_bpm),
+                            style: theme.textTheme.titleLarge!.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ],
                       ),
@@ -209,29 +283,28 @@ class _MetronomePageState extends State<MetronomePage>
                 selected: {_beats},
                 onSelectionChanged: (s) => _change(beats: s.first),
               ),
+              const SizedBox(height: 8),
+              const Row(
+                children: [
+                  Text('Volume'),
+                  SizedBox(width: 16),
+                  Expanded(child: ClickVolumeSlider()),
+                ],
+              ),
+              _row('Sound', const ClickSoundPicker()),
+              _row('Change color on each click', const BeatColorsSwitch()),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: _tap,
-                child: const Text('Tap tempo'),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: StartButton(
-                running: _running,
-                onPressed: _running ? _stop : _start,
-              ),
-            ),
-          ],
-        ),
-        ErrorNote(_error),
       ],
     );
   }
+
+  Widget _row(String label, Widget control) => Wrap(
+    alignment: WrapAlignment.spaceBetween,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: 16,
+    runSpacing: 6,
+    children: [Text(label), control],
+  );
 }

@@ -606,9 +606,19 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 ### 2026-12-22: note sounds, smaller camera picture (uncommitted)
 
 - The Fingering Chart has a **Play note** button. The sound is generated on the device, like the metronome click, so it needs no recordings or internet. It follows the tuning reference (A = 430 to 450 Hz) and is labeled as computer-made. It is not a recording of a real flute.
-- The Angle Check picture is at most 300 pixels high and 40% of the window's height, so it shrinks as the browser zooms in.
+- The Angle Check picture fills the space left in the window, so it grows and shrinks with the window and browser zoom. Only very small windows scroll, and never to reach the button.
 - The Angle Check Start and Stop button, and any error, stay at the bottom of the window while the rest scrolls.
 - Computers ask the camera for a wide 16:9 picture (854 by 480) instead of 4:3, to fit more of the flute in view. Phones and tablets still ask for 640 by 480.
+
+### 2026-12-22: metronome options, C major register (uncommitted)
+
+- The metronome shows the tempo name under the BPM, from Grave to Prestissimo, using the ranges printed on most metronomes.
+- **Volume:** a slider that changes the sound while it plays. The default, 50%, is about as loud as the old click, and the top is much louder.
+- **Sound:** Click, Woodblock, Beep or Cowbell, all generated on the device.
+- **Change color on each click:** off by default. The beat dot and the BPM number change color, not the whole screen, because large fast flashes can trigger seizures.
+- All three are saved. Sound and color are also on the About page. Start and Tap tempo stay at the bottom of the window.
+- The Scales Practice count-in keeps its old click and loudness, because the app listens for that click to measure sound delay.
+- C major in Scales Practice now starts on C5, so two octaves reach C7. Other keys, including C minor, still start in octave 4.
 
 ### Audit issue status
 

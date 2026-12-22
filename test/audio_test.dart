@@ -138,6 +138,32 @@ void main() {
       }
     });
 
+    test('every metronome sound is louder than before and never clips', () {
+      // Total energy of one second at 60 BPM, and the highest peak.
+      (double, int) measure(ClickSound? sound) {
+        final data = ByteData.sublistView(
+          renderClicks(bpm: 60, beats: 1, accentEvery: 4, sound: sound),
+          44,
+        );
+        var energy = 0.0, peak = 0;
+        for (var i = 0; i < data.lengthInBytes; i += 2) {
+          final v = data.getInt16(i, Endian.little);
+          energy += v * v / 32768 / 32768;
+          peak = math.max(peak, v.abs());
+        }
+        return (energy, peak);
+      }
+
+      final (old, _) = measure(null);
+      for (final sound in ClickSound.values) {
+        final (energy, peak) = measure(sound);
+        final gain = 10 * math.log(energy / old) / math.ln10;
+        printOnFailure('$sound $gain dB');
+        expect(gain, greaterThan(9), reason: '$sound');
+        expect(peak, lessThanOrEqualTo(32767));
+      }
+    });
+
     test('speaker and microphone delay is measured', () {
       final clicks = renderClicks(bpm: 90, beats: 4, accentEvery: 4);
       final s = Synth()..silence(0.5 + 0.137);

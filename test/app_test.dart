@@ -5,10 +5,12 @@ import 'dart:typed_data';
 import 'package:flutelab/app/settings.dart';
 import 'package:flutelab/app/theme.dart';
 import 'package:flutelab/audio/click_player.dart';
+import 'package:flutelab/audio/clicks.dart';
 import 'package:flutelab/audio/mic.dart';
 import 'package:flutelab/audio/note_player.dart';
 import 'package:flutelab/coach/coach.dart';
 import 'package:flutelab/features/angle_page.dart';
+import 'package:flutelab/features/metronome_page.dart';
 import 'package:flutelab/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +45,8 @@ class FakeMic implements Mic {
 class FakeClicks implements ClickPlayer {
   static FakeClicks? last;
   double? bpm;
+  ClickSound? sound;
+  double volume = 1;
   bool playing = false;
 
   @override
@@ -51,14 +55,23 @@ class FakeClicks implements ClickPlayer {
     required int beats,
     required int accentEvery,
     required bool loop,
+    ClickSound? sound,
+    double volume = 1,
   }) async {
     last = this;
+    this.sound = sound;
+    this.volume = volume;
     this.bpm = bpm;
     playing = true;
   }
 
   @override
-  Duration? get position => playing ? Duration.zero : null;
+  void setVolume(double volume) => this.volume = volume;
+
+  Duration at = Duration.zero;
+
+  @override
+  Duration? get position => playing ? at : null;
 
   @override
   Future<void> stop() async => playing = false;
@@ -140,6 +153,9 @@ void main() {
     settings.a4.value = 440;
     settings.flats.value = false;
     settings.liveMarks.value = true;
+    settings.clickSound.value = ClickSound.click;
+    settings.clickVolume.value = 50;
+    settings.beatColors.value = false;
   });
 
   testWidgets('three pages, and only the coach is unfinished on web', (
@@ -188,7 +204,7 @@ void main() {
       for (final back in [c.surface, theme.scaffoldBackgroundColor]) {
         for (final front in [
           c.onSurface, c.onSurfaceVariant, c.primary, //
-          c.good, c.caution, c.bad,
+          c.good, c.caution, c.bad, ...c.beats,
         ]) {
           expect(contrast(front, back), greaterThan(4.5), reason: '$front');
         }
@@ -231,6 +247,67 @@ void main() {
     expect(FakeClicks.last!.bpm, 81);
     await press(tester, 'Stop');
     expect(FakeClicks.last!.playing, isFalse);
+  });
+
+  test('tempo names change at the marked speeds', () {
+    expect([30, 40, 60, 66, 76, 108, 120, 168, 200, 300].map(tempoName), [
+      'Grave', 'Largo', 'Larghetto', 'Adagio', 'Andante', 'Moderato', //
+      'Allegro', 'Presto', 'Prestissimo', 'Prestissimo',
+    ]);
+    expect([39, 119, 167, 199].map(tempoName), [
+      'Grave', 'Moderato', 'Allegro', 'Presto', //
+    ]);
+  });
+
+  testWidgets('metronome sound, volume and color can be changed', (
+    tester,
+  ) async {
+    await open(tester, tool: 'Metronome');
+    expect(find.text('Andante'), findsOneWidget);
+    await press(tester, 'Start');
+    final player = FakeClicks.last!;
+    expect(player.sound, ClickSound.click);
+    expect(player.volume, closeTo(0.25, 0.001));
+    settings.clickVolume.value = 100;
+    expect(player.volume, 1);
+
+    await press(tester, 'Click');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Cowbell').last);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(player.sound, ClickSound.cowbell);
+
+    Color? number() => tester.widget<Text>(find.text('80')).style!.color;
+    final plain = number();
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.pump();
+    await tester.tap(find.byType(Switch));
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(settings.beatColors.value, isTrue);
+    final seen = <Color?>{plain};
+    for (var beat = 0; beat < 4; beat++) {
+      player.at = Duration(milliseconds: beat * 750 + 10);
+      await tester.pump(const Duration(milliseconds: 20));
+      seen.add(number());
+    }
+    expect(seen, hasLength(5));
+    await press(tester, 'Stop');
+    expect(number(), plain);
+  });
+
+  testWidgets('metronome settings are saved', (tester) async {
+    final first = Settings();
+    await first.load();
+    first.clickSound.value = ClickSound.wood;
+    first.clickVolume.value = 95;
+    first.beatColors.value = true;
+    await tester.pump();
+    final second = Settings();
+    await second.load();
+    expect(second.clickSound.value, ClickSound.wood);
+    expect(second.clickVolume.value, 95);
+    expect(second.beatColors.value, isTrue);
   });
 
   testWidgets('tuner names the note and never invents one', (tester) async {
@@ -446,6 +523,25 @@ void main() {
       expect(find.textContaining('could not start'), findsOneWidget);
       visible();
       await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('angle check picture grows with the window', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    var last = 0.0;
+    for (final size in const [
+      Size(853, 480), Size(1280, 720), Size(1470, 843), Size(2560, 1440), //
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        MaterialApp(theme: darkTheme, home: const AnglePage()),
+      );
+      final picture = tester.getSize(find.byType(ClipRRect).first);
+      expect(picture.height, greaterThan(last), reason: '$size');
+      last = picture.height;
+      final page = tester.state<ScrollableState>(find.byType(Scrollable).first);
+      expect(page.position.maxScrollExtent, 0, reason: '$size');
     }
   });
 

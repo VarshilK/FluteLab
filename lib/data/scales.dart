@@ -56,12 +56,15 @@ List<WrittenNote> buildScale(
   required int octaves,
   required bool descend,
 }) {
-  final root = WrittenNote(tonic.$1, tonic.$2, 4);
+  // C major starts on C5, the usual flute register. Every other key starts in
+  // octave 4, so two octaves always stay within C4 to C7.
+  final first = type == ScaleType.major && tonic == (0, 0) ? 5 : 4;
+  final root = WrittenNote(tonic.$1, tonic.$2, first);
   final up = <WrittenNote>[];
   for (var i = 0; i <= octaves * 7; i++) {
     final position = tonic.$1 + i;
     final letter = position % 7;
-    final octave = 4 + position ~/ 7;
+    final octave = first + position ~/ 7;
     final target = root.midi + 12 * (i ~/ 7) + type.steps[i % 7];
     final natural = WrittenNote(letter, 0, octave).midi;
     up.add(WrittenNote(letter, target - natural, octave));

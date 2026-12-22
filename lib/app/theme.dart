@@ -46,6 +46,17 @@ extension StatusColors on ColorScheme {
   Color get good => secondary;
   Color get caution => tertiary;
   Color get bad => error;
+
+  /// One color for each beat of a measure, up to six.
+  List<Color> get beats => brightness == Brightness.dark
+      ? const [
+          Color(0xFFFF8F94), Color(0xFF8CBBFF), Color(0xFFF2C063), //
+          Color(0xFF6FD6A0), Color(0xFFD3A4FF), Color(0xFF6FD8E8),
+        ]
+      : const [
+          Color(0xFFB52A35), Color(0xFF1B66AB), Color(0xFF8A5200), //
+          Color(0xFF17704A), Color(0xFF7A3DB8), Color(0xFF006B7D),
+        ];
 }
 
 ThemeData _build(ColorScheme colors, Color background) {

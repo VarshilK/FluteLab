@@ -86,15 +86,32 @@ class _AnglePageState extends State<AnglePage> {
       ? ', right lower'
       : ', left lower';
 
+  Widget _picture() => ClipRRect(
+    borderRadius: BorderRadius.circular(16),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        const ColoredBox(color: Color(0xFF0A0C16)),
+        _camera.view,
+        if (!_running)
+          const Icon(
+            Icons.videocam_outlined,
+            size: 56,
+            color: Color(0xFFABB4CF),
+          ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final flute = _judge.flute;
-    // Browser zoom changes the window's height, so the picture follows it.
-    final height = math.min(300.0, MediaQuery.sizeOf(context).height * 0.4);
     return ToolPage(
       title: 'Angle Check',
+      fill: true,
+      maxWidth: double.infinity,
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -108,74 +125,74 @@ class _AnglePageState extends State<AnglePage> {
         ],
       ),
       children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints.tightFor(
-              width: height * 16 / 9,
-              height: height,
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const ColoredBox(color: Color(0xFF0A0C16)),
-                  _camera.view,
-                  if (!_running)
-                    const Icon(
-                      Icons.videocam_outlined,
-                      size: 56,
-                      color: Color(0xFFABB4CF),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Panel(
-          child: Column(
+        Expanded(
+          child: Stack(
             children: [
-              Text(
-                _loading ? 'Loading body tracking' : _hint,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 20),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Stat(
-                      'Head tilt${_side(_judge.head)}',
-                      _degrees(_judge.head),
+              // The least height, so a tiny window scrolls instead of
+              // losing the picture.
+              const SizedBox(height: 100, width: double.infinity),
+              Positioned.fill(
+                child: LayoutBuilder(
+                  builder: (context, box) => Center(
+                    child: SizedBox(
+                      width: math.min(box.maxWidth, box.maxHeight * 16 / 9),
+                      height: box.maxHeight,
+                      child: _picture(),
                     ),
                   ),
-                  Expanded(
-                    child: Stat(
-                      'Shoulders${_side(_judge.shoulders)}',
-                      _degrees(_judge.shoulders),
-                    ),
-                  ),
-                  Expanded(
-                    child: Stat(
-                      'Flute${flute == null || flute.abs() < 1
-                          ? ''
-                          : flute > 0
-                          ? ', foot lower'
-                          : ', foot higher'}',
-                      _degrees(flute),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: Panel(
+              child: Column(
+                children: [
+                  Text(
+                    _loading ? 'Loading body tracking' : _hint,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Stat(
+                          'Head tilt${_side(_judge.head)}',
+                          _degrees(_judge.head),
+                        ),
+                      ),
+                      Expanded(
+                        child: Stat(
+                          'Shoulders${_side(_judge.shoulders)}',
+                          _degrees(_judge.shoulders),
+                        ),
+                      ),
+                      Expanded(
+                        child: Stat(
+                          'Flute${flute == null || flute.abs() < 1
+                              ? ''
+                              : flute > 0
+                              ? ', foot lower'
+                              : ', foot higher'}',
+                          _degrees(flute),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
         Text(
-          'Beta. These are estimates from one camera view. '
-          'Video stays on this device.',
+          'Video is stored locally, measurements are estimates',
           textAlign: TextAlign.center,
           style: TextStyle(color: colors.onSurfaceVariant),
         ),

@@ -6,18 +6,56 @@ import 'wav.dart';
 
 const clickSampleRate = wavSampleRate;
 
+enum ClickSound {
+  click('Click'),
+  wood('Woodblock'),
+  beep('Beep'),
+  cowbell('Cowbell');
+
+  const ClickSound(this.label);
+  final String label;
+
+  double get _seconds => this == beep ? 0.07 : 0.1;
+
+  /// The sound [t] seconds after the beat, between -1 and 1.
+  double _at(double t, bool accent) {
+    double wave(double hz) => math.sin(2 * math.pi * hz * t);
+    final raw = switch (this) {
+      click => wave(accent ? 1760 : 1175) * math.exp(-t * 70),
+      wood =>
+        (wave(accent ? 1250 : 900) + 0.5 * wave(accent ? 3390 : 2440)) *
+            math.exp(-t * 65),
+      beep => wave(accent ? 2093 : 1568),
+      cowbell =>
+        (wave(accent ? 845 : 587) + 0.8 * wave(accent ? 1268 : 881)) *
+            math.exp(-t * 35),
+    };
+    // Rounding off the peaks makes the sound fuller, and so much louder,
+    // without going over the limit.
+    final fade = math.min(1.0, (_seconds - t) / 0.008);
+    return _tanh(4 * raw) * fade * (accent ? 1 : 0.7);
+  }
+}
+
+double _tanh(double x) {
+  final e = math.exp(2 * x);
+  return (e - 1) / (e + 1);
+}
+
 /// Renders [beats] metronome clicks as a WAV file. Because beats are placed by
 /// sample, looping the file keeps exact time. The first beat of every
-/// [accentEvery] is higher.
+/// [accentEvery] is higher. Without a [sound] the clicks are short and clean,
+/// for the count-in that [findClickDelay] listens for.
 Uint8List renderClicks({
   required double bpm,
   required int beats,
   required int accentEvery,
+  ClickSound? sound,
 }) {
   final perBeat = clickSampleRate * 60 / bpm;
   final length = (perBeat * beats).round();
   final samples = Float64List(length);
-  const clickLength = clickSampleRate * 40 ~/ 1000;
+  final clickLength = (clickSampleRate * (sound?._seconds ?? 0.04)).round();
   for (var b = 0; b < beats; b++) {
     final start = (b * perBeat).round();
     final accent = b % accentEvery == 0;
@@ -25,9 +63,10 @@ Uint8List renderClicks({
     for (var i = 0; i < clickLength && start + i < length; i++) {
       final t = i / clickSampleRate;
       final v =
+          sound?._at(t, accent) ??
           math.sin(2 * math.pi * hz * t) *
-          math.exp(-t * 110) *
-          (accent ? 0.85 : 0.6);
+              math.exp(-t * 110) *
+              (accent ? 0.85 : 0.6);
       samples[start + i] = v;
     }
   }
