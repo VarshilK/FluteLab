@@ -39,8 +39,7 @@ Uint8List renderFluteTone(int midi, {double a4 = 440, double seconds = 2.2}) {
     final noise = random.nextDouble() * 2 - 1;
     bright += 0.4 * (noise - bright);
     dark += 0.07 * (noise - dark);
-    final breath =
-        (bright - dark) * (0.03 + 0.12 * math.exp(-t / 0.05));
+    final breath = (bright - dark) * (0.03 + 0.12 * math.exp(-t / 0.05));
 
     final edge = math.min(1.0, math.min(t / 0.012, left / 0.18));
     samples[i] = (tone * (1 + 0.1 * sway) + breath) * edge;

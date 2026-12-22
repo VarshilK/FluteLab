@@ -100,7 +100,8 @@ class _AnglePageState extends State<AnglePage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (_error != null) ...[
-            ErrorNote(_error),
+            // Scrolls in a tiny window, so the button always has room.
+            Flexible(child: SingleChildScrollView(child: ErrorNote(_error))),
             const SizedBox(height: 12),
           ],
           StartButton(running: _running, onPressed: _running ? _stop : _start),

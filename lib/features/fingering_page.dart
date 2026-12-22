@@ -83,8 +83,7 @@ class _FingeringPageState extends State<FingeringPage> {
                   ButtonSegment(value: 2, label: Text('High')),
                 ],
                 selected: {octave},
-                onSelectionChanged: (s) =>
-                    _select(s.first * 12 + _index % 12),
+                onSelectionChanged: (s) => _select(s.first * 12 + _index % 12),
               ),
               const SizedBox(height: 16),
               Wrap(

@@ -435,7 +435,7 @@ void main() {
 
       visible();
       await tester.drag(
-        find.byType(SingleChildScrollView),
+        find.byType(SingleChildScrollView).first,
         const Offset(0, -400),
         warnIfMissed: false,
       );
