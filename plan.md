@@ -116,7 +116,7 @@ Three tabs: **Home · About · AI Training**.
 - **Metronome:** audible accented click, 30 to 300 BPM, tap tempo, time signatures, optional haptics.
 - **Tuner:** note, cents and Hz from the mic; adjustable A4 (default 440 Hz).
 - **Vibrato scanner:** rate, width, evenness and a live pitch trace.
-- **Fingering chart:** corrected C4 to C7, including the thumb B♭ and trill keys. Low B only for B-foot flutes.
+- **Fingering chart:** corrected C4 to C7, including the thumb B♭ and trill keys, with a generated sound for each note. Low B only for B-foot flutes.
 
 ### About
 - **Credits:** team, open-source licenses, fingering sources, teacher reviewers.
@@ -602,6 +602,13 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - Each answer tells the app how many questions are left today and when they reset. After the last one, the text box and suggested questions are disabled until the reset, even after a reload. If the limit is hit some other way, such as the shared daily total running out, the unanswered question is removed and the same notice shows.
 - Pressing Enter to send no longer leaves the web text box looking active but not accepting typing.
 - Removed most code comments. The ones left explain units, sign conventions, the fingering table's letters and the reasoning behind the measurements. The web files, which anyone can read in the browser, keep almost none.
+
+### 2026-12-22: note sounds, smaller camera picture (uncommitted)
+
+- The Fingering Chart has a **Play note** button. The sound is generated on the device, like the metronome click, so it needs no recordings or internet. It follows the tuning reference (A = 430 to 450 Hz) and is labeled as computer-made. It is not a recording of a real flute.
+- The Angle Check picture is at most 300 pixels high and 40% of the window's height, so it shrinks as the browser zooms in.
+- The Angle Check Start and Stop button, and any error, stay at the bottom of the window while the rest scrolls.
+- Computers ask the camera for a wide 16:9 picture (854 by 480) instead of 4:3, to fit more of the flute in view. Phones and tablets still ask for 640 by 480.
 
 ### Audit issue status
 

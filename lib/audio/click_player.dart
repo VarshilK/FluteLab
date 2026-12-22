@@ -1,6 +1,5 @@
-import 'package:flutter_soloud/flutter_soloud.dart';
-
 import 'clicks.dart';
+import 'wav_player.dart';
 
 abstract class ClickPlayer {
   Future<void> play({
@@ -17,12 +16,7 @@ abstract class ClickPlayer {
 ClickPlayer Function() createClickPlayer = SoloudClickPlayer.new;
 
 class SoloudClickPlayer implements ClickPlayer {
-  static final _engine = SoLoud.instance;
-  static int _files = 0;
-
-  AudioSource? _source;
-  SoundHandle? _handle;
-  int _request = 0;
+  final _player = WavPlayer();
 
   @override
   Future<void> play({
@@ -30,41 +24,14 @@ class SoloudClickPlayer implements ClickPlayer {
     required int beats,
     required int accentEvery,
     required bool loop,
-  }) async {
-    final request = ++_request;
-    if (!_engine.isInitialized) {
-      await _engine.init(sampleRate: clickSampleRate, bufferSize: 1024);
-    }
-    final source = await _engine.loadMem(
-      'clicks${_files++}.wav',
-      renderClicks(bpm: bpm, beats: beats, accentEvery: accentEvery),
-    );
-    if (request == _request) await _clear();
-    if (request != _request) {
-      await _engine.disposeSource(source);
-      return;
-    }
-    _source = source;
-    _handle = _engine.play(source, looping: loop);
-  }
+  }) => _player.play(
+    () => renderClicks(bpm: bpm, beats: beats, accentEvery: accentEvery),
+    loop: loop,
+  );
 
   @override
-  Duration? get position {
-    final handle = _handle;
-    if (handle == null || !_engine.getIsValidVoiceHandle(handle)) return null;
-    return _engine.getPosition(handle);
-  }
+  Duration? get position => _player.position;
 
   @override
-  Future<void> stop() {
-    _request++;
-    return _clear();
-  }
-
-  Future<void> _clear() async {
-    final source = _source;
-    _source = null;
-    _handle = null;
-    if (source != null) await _engine.disposeSource(source);
-  }
+  Future<void> stop() => _player.stop();
 }

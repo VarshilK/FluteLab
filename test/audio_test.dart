@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutelab/audio/clicks.dart';
+import 'package:flutelab/audio/flute_tone.dart';
 import 'package:flutelab/audio/pitch.dart';
 import 'package:flutelab/audio/scale_grader.dart';
 import 'package:flutelab/audio/vibrato.dart';
@@ -51,6 +52,24 @@ void main() {
       expect(midiName(70, flats: true), 'B♭4');
       expect(hzToMidi(442, a4: 442), closeTo(69, 1e-9));
     });
+  });
+
+  test('every played flute note is in tune and starts and ends silent', () {
+    for (final a4 in [440.0, 442.0]) {
+      for (var midi = 60; midi <= 96; midi++) {
+        final pcm = Uint8List.sublistView(renderFluteTone(midi, a4: a4), 44);
+        final heard = [
+          for (final r in PitchTracker(sampleRate: rate).addBytes(pcm))
+            if (r.time > 0.15 && r.time < 1.9) ?r.hz,
+        ];
+        expect(heard, hasLength(greaterThan(100)), reason: midiName(midi));
+        final cents = (hzToMidi(median(heard), a4: a4) - midi) * 100;
+        expect(cents.abs(), lessThan(2), reason: midiName(midi));
+        final data = ByteData.sublistView(pcm);
+        expect(data.getInt16(0, Endian.little), 0);
+        expect(data.getInt16(pcm.length - 2, Endian.little), 0);
+      }
+    }
   });
 
   group('vibrato', () {

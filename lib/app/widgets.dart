@@ -40,6 +40,7 @@ class ToolPage extends StatelessWidget {
     required this.children,
     this.namesNotes = false,
     this.fill = false,
+    this.footer,
   });
 
   final String title;
@@ -47,6 +48,9 @@ class ToolPage extends StatelessWidget {
   final bool namesNotes;
 
   final bool fill;
+
+  /// Stays at the bottom of the window while [children] scroll.
+  final Widget? footer;
   final List<Widget> children;
 
   @override
@@ -68,6 +72,21 @@ class ToolPage extends StatelessWidget {
         children: children,
       ),
     ),
+    bottomNavigationBar: footer == null
+        ? null
+        : SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1080),
+                  child: footer,
+                ),
+              ),
+            ),
+          ),
   );
 }
 

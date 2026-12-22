@@ -6,7 +6,9 @@ import 'package:flutelab/app/settings.dart';
 import 'package:flutelab/app/theme.dart';
 import 'package:flutelab/audio/click_player.dart';
 import 'package:flutelab/audio/mic.dart';
+import 'package:flutelab/audio/note_player.dart';
 import 'package:flutelab/coach/coach.dart';
+import 'package:flutelab/features/angle_page.dart';
 import 'package:flutelab/main.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -62,6 +64,22 @@ class FakeClicks implements ClickPlayer {
   Future<void> stop() async => playing = false;
 }
 
+class FakeNotes implements NotePlayer {
+  static final played = <(int, double)>[];
+  static bool playing = false;
+  static bool broken = false;
+
+  @override
+  Future<void> play(int midi, {required double a4}) async {
+    if (broken) throw StateError('no sound');
+    played.add((midi, a4));
+    playing = true;
+  }
+
+  @override
+  Future<void> stop() async => playing = false;
+}
+
 class FakeCoach implements Coach {
   final asked = <List<CoachMessage>>[];
   late StreamController<String> answer;
@@ -111,6 +129,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     createMic = FakeMic.new;
     createClickPlayer = FakeClicks.new;
+    createNotePlayer = FakeNotes.new;
+    FakeNotes.played.clear();
+    FakeNotes.playing = FakeNotes.broken = false;
     createCoach = () => null;
     coachRest.value = null;
     lastPractice.value = null;
@@ -367,6 +388,65 @@ void main() {
     await press(tester, 'High');
     await press(tester, 'C7');
     expect(find.text('Left hand: 1, 2, 3, G♯ key'), findsOneWidget);
+  });
+
+  testWidgets('fingering chart plays the chosen note', (tester) async {
+    settings.a4.value = 442;
+    await open(tester, tool: 'Fingering Chart');
+    await press(tester, 'Middle');
+    await press(tester, 'Play note');
+    expect(FakeNotes.played, [(72, 442.0)]);
+    await press(tester, 'A♯5');
+    expect(FakeNotes.playing, isFalse);
+    await press(tester, 'Play note');
+    expect(FakeNotes.played.last, (82, 442.0));
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(FakeNotes.playing, isFalse);
+  });
+
+  testWidgets('fingering chart says when sound fails', (tester) async {
+    FakeNotes.broken = true;
+    await open(tester, tool: 'Fingering Chart');
+    await press(tester, 'Play note');
+    await tester.pump();
+    expect(find.text('Sound could not start on this device.'), findsOneWidget);
+  });
+
+  testWidgets('angle check always shows its button', (tester) async {
+    addTearDown(tester.view.reset);
+    tester.view.devicePixelRatio = 1;
+    // The last four are a 1280 by 720 window at 150, 200, 300 and 400% zoom.
+    for (final size in const [
+      Size(1280, 720), Size(390, 844), Size(320, 568), Size(844, 390), //
+      Size(853, 480), Size(640, 360), Size(427, 240), Size(320, 180),
+    ]) {
+      tester.view.physicalSize = size;
+      await tester.pumpWidget(
+        MaterialApp(theme: darkTheme, home: const AnglePage()),
+      );
+      void visible() {
+        expect(tester.takeException(), isNull, reason: '$size');
+        final button = tester.getRect(find.byType(FilledButton));
+        expect(button.top, greaterThanOrEqualTo(0), reason: '$size');
+        expect(button.bottom, lessThanOrEqualTo(size.height), reason: '$size');
+        expect(find.text('Start').hitTestable(), findsOneWidget);
+      }
+
+      visible();
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -400),
+        warnIfMissed: false,
+      );
+      await tester.pump();
+      visible();
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      expect(find.textContaining('could not start'), findsOneWidget);
+      visible();
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('one switch renames accidentals everywhere', (tester) async {

@@ -4,6 +4,7 @@ import '../app/settings.dart';
 import '../app/staff.dart';
 import '../app/theme.dart';
 import '../app/widgets.dart';
+import '../audio/note_player.dart';
 import '../data/fingerings.dart';
 
 class FingeringPage extends StatefulWidget {
@@ -14,7 +15,42 @@ class FingeringPage extends StatefulWidget {
 }
 
 class _FingeringPageState extends State<FingeringPage> {
+  final _player = createNotePlayer();
+  late final AppLifecycleListener _lifecycle;
   int _index = 0;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onHide: _player.stop);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _player.stop();
+    super.dispose();
+  }
+
+  void _select(int index) {
+    if (index == _index) return;
+    _player.stop();
+    setState(() => _index = index);
+  }
+
+  Future<void> _play() async {
+    if (_error != null) setState(() => _error = null);
+    try {
+      await _player.play(
+        fluteNotes[_index].sharp.midi,
+        a4: settings.a4.value.toDouble(),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Sound could not start on this device.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
@@ -48,7 +84,7 @@ class _FingeringPageState extends State<FingeringPage> {
                 ],
                 selected: {octave},
                 onSelectionChanged: (s) =>
-                    setState(() => _index = s.first * 12 + _index % 12),
+                    _select(s.first * 12 + _index % 12),
               ),
               const SizedBox(height: 16),
               Wrap(
@@ -66,7 +102,7 @@ class _FingeringPageState extends State<FingeringPage> {
                         fontFamilyFallback: const [musicFont],
                       ),
                       selected: i == _index,
-                      onSelected: (_) => setState(() => _index = i),
+                      onSelected: (_) => _select(i),
                     ),
                 ],
               ),
@@ -93,6 +129,18 @@ class _FingeringPageState extends State<FingeringPage> {
                   ],
                 ),
                 const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _play,
+                  icon: const Icon(Icons.volume_up_outlined),
+                  label: const Text('Play note'),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Computer-made flute sound, A = ${settings.a4.value} Hz',
+                  style: TextStyle(color: colors.onSurfaceVariant),
+                ),
+                ErrorNote(_error),
+                const SizedBox(height: 20),
                 _Diagram(note.fingering),
                 if (note.alternate case final other?) ...[
                   const Divider(height: 40),

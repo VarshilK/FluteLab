@@ -2,8 +2,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'pitch.dart' show median;
+import 'wav.dart';
 
-const clickSampleRate = 44100;
+const clickSampleRate = wavSampleRate;
 
 /// Renders [beats] metronome clicks as a WAV file. Because beats are placed by
 /// sample, looping the file keeps exact time. The first beat of every
@@ -15,27 +16,7 @@ Uint8List renderClicks({
 }) {
   final perBeat = clickSampleRate * 60 / bpm;
   final length = (perBeat * beats).round();
-  final wav = ByteData(44 + length * 2);
-  void tag(int at, String s) {
-    for (var i = 0; i < 4; i++) {
-      wav.setUint8(at + i, s.codeUnitAt(i));
-    }
-  }
-
-  tag(0, 'RIFF');
-  wav.setUint32(4, 36 + length * 2, Endian.little);
-  tag(8, 'WAVE');
-  tag(12, 'fmt ');
-  wav.setUint32(16, 16, Endian.little);
-  wav.setUint16(20, 1, Endian.little);
-  wav.setUint16(22, 1, Endian.little);
-  wav.setUint32(24, clickSampleRate, Endian.little);
-  wav.setUint32(28, clickSampleRate * 2, Endian.little);
-  wav.setUint16(32, 2, Endian.little);
-  wav.setUint16(34, 16, Endian.little);
-  tag(36, 'data');
-  wav.setUint32(40, length * 2, Endian.little);
-
+  final samples = Float64List(length);
   const clickLength = clickSampleRate * 40 ~/ 1000;
   for (var b = 0; b < beats; b++) {
     final start = (b * perBeat).round();
@@ -47,10 +28,10 @@ Uint8List renderClicks({
           math.sin(2 * math.pi * hz * t) *
           math.exp(-t * 110) *
           (accent ? 0.85 : 0.6);
-      wav.setInt16(44 + (start + i) * 2, (v * 32767).round(), Endian.little);
+      samples[start + i] = v;
     }
   }
-  return wav.buffer.asUint8List();
+  return encodeWav(samples);
 }
 
 class Envelope {

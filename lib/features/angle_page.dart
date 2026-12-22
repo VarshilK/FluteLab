@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app/widgets.dart';
@@ -89,25 +91,43 @@ class _AnglePageState extends State<AnglePage> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final flute = _judge.flute;
+    // Browser zoom changes the window's height, so the picture follows it.
+    final height = math.min(300.0, MediaQuery.sizeOf(context).height * 0.4);
     return ToolPage(
       title: 'Angle Check',
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error != null) ...[
+            ErrorNote(_error),
+            const SizedBox(height: 12),
+          ],
+          StartButton(running: _running, onPressed: _running ? _stop : _start),
+        ],
+      ),
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: AspectRatio(
-            aspectRatio: 4 / 3,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                const ColoredBox(color: Color(0xFF0A0C16)),
-                _camera.view,
-                if (!_running)
-                  const Icon(
-                    Icons.videocam_outlined,
-                    size: 56,
-                    color: Color(0xFFABB4CF),
-                  ),
-              ],
+        Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints.tightFor(
+              width: height * 16 / 9,
+              height: height,
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const ColoredBox(color: Color(0xFF0A0C16)),
+                  _camera.view,
+                  if (!_running)
+                    const Icon(
+                      Icons.videocam_outlined,
+                      size: 56,
+                      color: Color(0xFFABB4CF),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -151,9 +171,6 @@ class _AnglePageState extends State<AnglePage> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        StartButton(running: _running, onPressed: _running ? _stop : _start),
-        ErrorNote(_error),
         const SizedBox(height: 16),
         Text(
           'Beta. These are estimates from one camera view. '

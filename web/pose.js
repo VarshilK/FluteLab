@@ -76,9 +76,15 @@ function stop() {
 async function start(host, onFrame) {
   stop();
   const mine = session;
+  // Most computer cameras are 16:9, and asking them for 4:3 cuts off the sides.
+  const width = matchMedia('(pointer: coarse)').matches ? 640 : 854;
   const camera = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+    video: {
+      facingMode: 'user',
+      width: { ideal: width },
+      height: { ideal: 480 },
+    },
   });
   if (mine !== session) return camera.getTracks().forEach((t) => t.stop());
   stream = camera;
