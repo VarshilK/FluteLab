@@ -33,13 +33,13 @@ final darkTheme = buildTheme(
     onSecondaryContainer: Color(0xFFEDE9FE),
     tertiary: Color(0xFFFBBF24),
     error: Color(0xFFF87171),
-    surface: Color(0xFF0B0B0D),
+    surface: Color(0xFF232838),
     onSurface: Color(0xFFF4F4F5),
-    onSurfaceVariant: Color(0xFFA1A1AA),
-    outline: Color(0xFF71717A),
-    outlineVariant: Color(0xFF27272A),
+    onSurfaceVariant: Color(0xFFAEB4C6),
+    outline: Color(0xFF7D8499),
+    outlineVariant: Color(0xFF353B4E),
   ),
-  Colors.black,
+  Color(0xFF1A1E2B),
 );
 
 extension StatusColors on ColorScheme {
