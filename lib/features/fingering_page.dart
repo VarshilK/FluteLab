@@ -133,11 +133,6 @@ class _FingeringPageState extends State<FingeringPage> {
                   icon: const Icon(Icons.volume_up_outlined),
                   label: const Text('Play note'),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Computer-made flute sound, A = ${settings.a4.value} Hz',
-                  style: TextStyle(color: colors.onSurfaceVariant),
-                ),
                 ErrorNote(_error),
                 const SizedBox(height: 20),
                 _Diagram(note.fingering),

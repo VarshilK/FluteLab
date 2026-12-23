@@ -12,6 +12,7 @@ class VibratoResult {
     this.loudnessDb,
     this.evenness,
     this.trace = const [],
+    this.seconds = 0,
   });
 
   final VibratoState state;
@@ -28,31 +29,21 @@ class VibratoResult {
   final double? evenness;
 
   final List<double> trace;
+
+  /// How long [trace] covers.
+  final double seconds;
 }
 
 VibratoResult analyseVibrato(
   List<PitchReading> readings, {
   int sampleRate = 44100,
 }) {
-  const seconds = 2.0;
-  if (readings.isEmpty) return const VibratoResult(VibratoState.listening);
-  final end = readings.last.time;
-  final recent = [
-    for (final r in readings)
-      if (r.time > end - seconds) r,
-  ];
-  final voiced = recent.where((r) => r.hz != null).toList();
-  if (voiced.length < 2 ||
-      voiced.length < 0.95 * recent.length ||
-      voiced.last.time - voiced.first.time < 1.5) {
-    return const VibratoResult(VibratoState.listening);
-  }
+  final voiced = _heldNote(readings);
+  if (voiced == null) return const VibratoResult(VibratoState.listening);
   final midi = [for (final r in voiced) hzToMidi(r.hz!)];
   final centre = median(midi);
   final cents = [for (final m in midi) (m - centre) * 100];
-  if (cents.any((c) => c.abs() > 120)) {
-    return const VibratoResult(VibratoState.listening);
-  }
+  final span = voiced.last.time - voiced.first.time;
   final times = [for (final r in voiced) r.time];
   final pitch = _fit(times, cents);
   final loud = _fit(times, [for (final r in voiced) r.db]);
@@ -69,7 +60,7 @@ VibratoResult analyseVibrato(
   final pitchOk = pitchSwing >= 5 && pitch.regularity >= 0.5;
   final loudOk = loudSwing >= 1 && loud.regularity >= 0.5;
   if (!pitchOk && !loudOk) {
-    return VibratoResult(VibratoState.steady, trace: cents);
+    return VibratoResult(VibratoState.steady, trace: cents, seconds: span);
   }
   final main = pitchOk ? pitch : loud;
   return VibratoResult(
@@ -79,7 +70,40 @@ VibratoResult analyseVibrato(
     loudnessDb: loudOk ? loudSwing : 0,
     evenness: main.regularity,
     trace: cents,
+    seconds: span,
   );
+}
+
+/// The note being held now, back to where it started: up to two seconds, with
+/// short dropouts allowed. Null while no note has lasted 1.2 seconds.
+List<PitchReading>? _heldNote(List<PitchReading> readings) {
+  const longest = 2.0, shortest = 1.2, longestGap = 0.08;
+  if (readings.isEmpty) return null;
+  final end = readings.last.time;
+  final recent = [
+    for (final r in readings.reversed.take(30))
+      if (r.hz != null && r.time > end - 0.25) hzToMidi(r.hz!),
+  ];
+  if (recent.length < 8) return null;
+  final note = median(recent);
+  final held = <PitchReading>[];
+  var gapSince = end;
+  var all = 0;
+  for (final r in readings.reversed) {
+    if (r.time < end - longest) break;
+    if (r.hz == null) {
+      if (gapSince - r.time > longestGap) break;
+      all++;
+      continue;
+    }
+    if ((hzToMidi(r.hz!) - note).abs() > 0.6) break;
+    held.add(r);
+    all++;
+    gapSince = r.time;
+  }
+  if (held.length < 2 || held.length < 0.85 * all) return null;
+  final list = held.reversed.toList();
+  return list.last.time - list.first.time < shortest ? null : list;
 }
 
 ({double rate, double size, double regularity}) _fit(

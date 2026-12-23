@@ -54,6 +54,20 @@ void main() {
       expect(spell((2, -1), ScaleType.minor), 'E♭ F G♭ A♭ B♭ C♭ D♭ E♭');
     });
 
+    test('have the right key signature', () {
+      int sig((int, int) tonic, ScaleType type) =>
+          keySignature(buildScale(tonic, type, octaves: 1, descend: false));
+      expect(sig((0, 0), ScaleType.major), 0);
+      expect(sig((4, 0), ScaleType.major), 1);
+      expect(sig((3, 0), ScaleType.major), -1);
+      expect(sig((3, 1), ScaleType.major), 6);
+      expect(sig((2, 0), ScaleType.minor), 1);
+      expect(sig((2, -1), ScaleType.minor), -6);
+      expect(keyAccidental(2, 0), 1);
+      expect(keyAccidental(2, 4), 0);
+      expect(keyAccidental(-2, 2), -1);
+    });
+
     test('every key rises by the right steps inside the flute range', () {
       for (final type in ScaleType.values) {
         for (final flats in [false, true]) {

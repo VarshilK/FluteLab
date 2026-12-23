@@ -112,6 +112,17 @@ void main() {
       );
     });
 
+    test('a new note and a short dropout do not hide vibrato', () {
+      final s = Synth()
+        ..tone(523.25, 0.8)
+        ..tone(659.25, 1.0, vibratoHz: 5, cents: 20)
+        ..silence(0.04)
+        ..tone(659.25, 1.0, vibratoHz: 5, cents: 20);
+      final r = analyseVibrato(s.read());
+      expect(r.state, VibratoState.vibrato);
+      expect(r.rate, closeTo(5, 0.3));
+    });
+
     test('changing notes is not vibrato', () {
       final s = Synth();
       for (var i = 0; i < 10; i++) {

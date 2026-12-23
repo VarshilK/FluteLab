@@ -2,44 +2,44 @@ import 'package:flutter/material.dart';
 
 const musicFont = 'FluteLabMusic';
 
-final lightTheme = _build(
+final lightTheme = buildTheme(
   const ColorScheme.light(
-    primary: Color(0xFF1B66AB),
-    onPrimary: Colors.white,
-    primaryContainer: Color(0xFFDCEDFA),
-    onPrimaryContainer: Color(0xFF0E3F6C),
-    secondary: Color(0xFF17704A),
-    secondaryContainer: Color(0xFFDCEDFA),
-    onSecondaryContainer: Color(0xFF0E3F6C),
-    tertiary: Color(0xFF8A5200),
-    error: Color(0xFFB52A35),
+    primary: Color(0xFF16A34A),
+    onPrimary: Colors.black,
+    primaryContainer: Color(0xFFDCFCE7),
+    onPrimaryContainer: Color(0xFF14532D),
+    secondary: Color(0xFF15803D),
+    secondaryContainer: Color(0xFFDCFCE7),
+    onSecondaryContainer: Color(0xFF14532D),
+    tertiary: Color(0xFFA16207),
+    error: Color(0xFFB91C1C),
     surface: Colors.white,
-    onSurface: Color(0xFF0F1B2D),
-    onSurfaceVariant: Color(0xFF465870),
-    outline: Color(0xFF6C8299),
-    outlineVariant: Color(0xFFCFE0EC),
+    onSurface: Color(0xFF111827),
+    onSurfaceVariant: Color(0xFF4B5563),
+    outline: Color(0xFF6B7280),
+    outlineVariant: Color(0xFFE5E7EB),
   ),
-  const Color(0xFFF1F7FC),
+  Colors.white,
 );
 
-final darkTheme = _build(
+final darkTheme = buildTheme(
   const ColorScheme.dark(
-    primary: Color(0xFF8CBBFF),
-    onPrimary: Color(0xFF0A1B33),
-    primaryContainer: Color(0xFF22355A),
-    onPrimaryContainer: Color(0xFFD9E8FF),
-    secondary: Color(0xFF6FD6A0),
-    secondaryContainer: Color(0xFF22355A),
-    onSecondaryContainer: Color(0xFFD9E8FF),
-    tertiary: Color(0xFFF2C063),
-    error: Color(0xFFFF8F94),
-    surface: Color(0xFF181B2C),
-    onSurface: Color(0xFFF2F5FF),
-    onSurfaceVariant: Color(0xFFABB4CF),
-    outline: Color(0xFF6B7594),
-    outlineVariant: Color(0xFF2C3250),
+    primary: Color(0xFF8B5CF6),
+    onPrimary: Colors.black,
+    primaryContainer: Color(0xFF2E1F5E),
+    onPrimaryContainer: Color(0xFFEDE9FE),
+    secondary: Color(0xFF4ADE80),
+    secondaryContainer: Color(0xFF2E1F5E),
+    onSecondaryContainer: Color(0xFFEDE9FE),
+    tertiary: Color(0xFFFBBF24),
+    error: Color(0xFFF87171),
+    surface: Color(0xFF0B0B0D),
+    onSurface: Color(0xFFF4F4F5),
+    onSurfaceVariant: Color(0xFFA1A1AA),
+    outline: Color(0xFF71717A),
+    outlineVariant: Color(0xFF27272A),
   ),
-  const Color(0xFF0E0E1A),
+  Colors.black,
 );
 
 extension StatusColors on ColorScheme {
@@ -47,19 +47,22 @@ extension StatusColors on ColorScheme {
   Color get caution => tertiary;
   Color get bad => error;
 
-  /// One color for each beat of a measure, up to six.
-  List<Color> get beats => brightness == Brightness.dark
-      ? const [
-          Color(0xFFFF8F94), Color(0xFF8CBBFF), Color(0xFFF2C063), //
-          Color(0xFF6FD6A0), Color(0xFFD3A4FF), Color(0xFF6FD8E8),
-        ]
-      : const [
-          Color(0xFFB52A35), Color(0xFF1B66AB), Color(0xFF8A5200), //
-          Color(0xFF17704A), Color(0xFF7A3DB8), Color(0xFF006B7D),
-        ];
+  /// One color for each beat of a measure, up to six. Light and dark
+  /// colors alternate, so every click is a big change, even out of the corner
+  /// of the eye.
+  /// White or black, whichever is easier to read on [background].
+  static Color textOn(Color background) {
+    final l = background.computeLuminance();
+    return 1.05 / (l + 0.05) >= (l + 0.05) / 0.05 ? Colors.white : Colors.black;
+  }
+
+  List<Color> get beats => const [
+    Color(0xFFDC2626), Color(0xFFFACC15), Color(0xFF2563EB), //
+    Color(0xFF4ADE80), Color(0xFF7C3AED), Color(0xFFFB923C),
+  ];
 }
 
-ThemeData _build(ColorScheme colors, Color background) {
+ThemeData buildTheme(ColorScheme colors, Color background) {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   const buttonText = TextStyle(
     fontFamily: 'Inter',

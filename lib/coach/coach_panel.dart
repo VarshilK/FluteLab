@@ -298,11 +298,6 @@ class _CoachPanelState extends State<CoachPanel> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            'AI answers can be wrong. Check with your teacher.',
-            style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
-          ),
         ],
       ),
     );

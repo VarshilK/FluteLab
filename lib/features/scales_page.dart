@@ -268,6 +268,7 @@ class _ScalesPageState extends State<ScalesPage>
                   ],
                   StaffView(
                     notes: _scale,
+                    keySignature: keySignature(_scale),
                     colors: _noteColors(colors),
                     current: beat != null && beat >= 0 && beat < _scale.length
                         ? beat
@@ -327,14 +328,6 @@ class _ScalesPageState extends State<ScalesPage>
                   setState(() => settings.liveMarks.value = s.first),
             ),
           ),
-          Text(
-            settings.liveMarks.value
-                ? 'See your marks as you play.'
-                : 'See your marks only at the end.',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
           row(
             'Key',
             DropdownButton(
@@ -385,7 +378,6 @@ class _ScalesPageState extends State<ScalesPage>
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Click while playing'),
-            subtitle: const Text('Use headphones'),
             value: _clicks,
             onChanged: (v) => setState(() => _clicks = v),
           ),

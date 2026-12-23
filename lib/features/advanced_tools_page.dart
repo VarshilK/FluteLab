@@ -8,14 +8,14 @@ import '../vision/pose_camera.dart';
 import 'angle_page.dart';
 import 'scales_page.dart';
 
-class AITrainingPage extends StatefulWidget {
-  const AITrainingPage({super.key});
+class AdvancedToolsPage extends StatefulWidget {
+  const AdvancedToolsPage({super.key});
 
   @override
-  State<AITrainingPage> createState() => _AITrainingPageState();
+  State<AdvancedToolsPage> createState() => _AdvancedToolsPageState();
 }
 
-class _AITrainingPageState extends State<AITrainingPage> {
+class _AdvancedToolsPageState extends State<AdvancedToolsPage> {
   static const _tools = [
     Tool('Scales Practice', Icons.music_note_outlined, ScalesPage.new),
     Tool(
@@ -42,7 +42,7 @@ class _AITrainingPageState extends State<AITrainingPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!typing) const PageTitle('AI Training'),
+                if (!typing) const PageTitle('Advanced Tools'),
                 if (!typing && !wide) ...[
                   SizedBox(
                     height: 112,

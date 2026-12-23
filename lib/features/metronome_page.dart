@@ -148,11 +148,34 @@ class _MetronomePageState extends State<MetronomePage>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     final beat = _beat;
     final flash = beat != null && settings.beatColors.value
-        ? colors.beats[beat % colors.beats.length]
+        ? theme.colorScheme.beats[beat % theme.colorScheme.beats.length]
         : null;
+    if (flash == null) return _page(theme);
+    final on = StatusColors.textOn(flash);
+    final dark = on == Colors.white;
+    final flashTheme = buildTheme(
+      theme.colorScheme.copyWith(
+        brightness: dark ? Brightness.dark : Brightness.light,
+        primary: on,
+        onPrimary: flash,
+        primaryContainer: on.withValues(alpha: 0.2),
+        onPrimaryContainer: on,
+        surface: flash,
+        onSurface: on,
+        onSurfaceVariant: on,
+        outline: on,
+        outlineVariant: on.withValues(alpha: 0.4),
+      ),
+      flash,
+    );
+    return Theme(data: flashTheme, child: _page(flashTheme));
+  }
+
+  Widget _page(ThemeData theme) {
+    final colors = theme.colorScheme;
+    final beat = _beat;
     return ToolPage(
       title: 'Metronome',
       fill: true,
@@ -199,11 +222,9 @@ class _MetronomePageState extends State<MetronomePage>
                         margin: const EdgeInsets.symmetric(horizontal: 7),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: i == beat ? flash ?? colors.primary : null,
+                          color: i == beat ? colors.primary : null,
                           border: Border.all(
-                            color: i == beat
-                                ? flash ?? colors.primary
-                                : i == 0
+                            color: i == beat || i == 0
                                 ? colors.primary
                                 : colors.outline,
                             width: 2,
@@ -230,7 +251,6 @@ class _MetronomePageState extends State<MetronomePage>
                               style: theme.textTheme.displayLarge!.copyWith(
                                 fontSize: 88,
                                 fontWeight: FontWeight.w700,
-                                color: flash,
                               ),
                             ),
                           ),

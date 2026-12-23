@@ -110,7 +110,7 @@ Rewriting git history is unnecessary, since no credential was committed.
 
 ## 3. Target app
 
-Three tabs: **Home · About · AI Training**.
+Three tabs: **Home · About · Advanced Tools** (named AI Training until December 2026).
 
 ### Home
 - **Metronome:** audible accented click, 30 to 300 BPM, tap tempo, time signatures, optional haptics.
@@ -122,7 +122,7 @@ Three tabs: **Home · About · AI Training**.
 - **Credits:** team, open-source licenses, fingering sources, teacher reviewers.
 - **Settings:** theme, A4 reference, sharps or flats, latency calibration, flute type (C or B foot), AI and privacy controls, "delete my data".
 
-### AI Training
+### Advanced Tools
 Three cards, each opening its own screen:
 - **Scales Practice:** pick scale, octaves and tempo; get a count-in; play; see each note's pitch and timing; get a short coach summary.
 - **Angle Check:** guided setup, live angle readout, then a short summary.
@@ -619,6 +619,15 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - All three are saved. Sound and color are also on the About page. Start and Tap tempo stay at the bottom of the window.
 - The Scales Practice count-in keeps its old click and loudness, because the app listens for that click to measure sound delay.
 - C major in Scales Practice now starts on C5, so two octaves reach C7. Other keys, including C minor, still start in octave 4.
+
+### 2026-12-22: Review fixes
+
+- Vibrato Scanner now reads the note being held, up to its last 2 seconds, instead of rejecting any window with a note change or a short dropout. On a public domain recording of Debussy's Syrinx, windows that give results went from 73 to 149 of 968. It also fixed a crash when the latest reading was off the note. The trace shows an ideal vibrato (5 pulses a second, 15 cents) as a dashed line, with a small key.
+- The metronome's color setting now changes the whole screen on each click, alternating light and dark colors, with black or white text, whichever reads better.
+- Scales Practice draws the key signature. Notes leave out sharps and flats that the key signature already gives.
+- "AI Training" is now "Advanced Tools".
+- Test colors: white with green rgb(22, 163, 74) in light mode, black with purple rgb(139, 92, 246) in dark mode. The green gives 3.3:1 on white, below the 4.5:1 normally needed for small text, so button labels on it are black.
+- Removed: the "Computer-made flute sound" line, the Practice and Test mode descriptions, "Use headphones", the vibrato footnote and the coach's "AI answers can be wrong" note. The Angle Check camera note stays.
 
 ### Audit issue status
 

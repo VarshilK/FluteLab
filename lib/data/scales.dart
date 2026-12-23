@@ -25,6 +25,26 @@ class WrittenNote {
   String get name => '$pitchName$octave';
 }
 
+/// Sharps (positive) or flats (negative) in the key signature of [notes].
+int keySignature(List<WrittenNote> notes) {
+  final sharps = {
+    for (final n in notes)
+      if (n.accidental > 0) n.letter,
+  };
+  final flats = {
+    for (final n in notes)
+      if (n.accidental < 0) n.letter,
+  };
+  return sharps.isNotEmpty ? sharps.length : -flats.length;
+}
+
+/// The accidental the key signature gives [letter].
+int keyAccidental(int signature, int letter) {
+  const sharpOrder = [3, 0, 4, 1, 5, 2, 6], flatOrder = [6, 2, 5, 1, 4, 0, 3];
+  if (signature > 0) return sharpOrder.take(signature).contains(letter) ? 1 : 0;
+  return flatOrder.take(-signature).contains(letter) ? -1 : 0;
+}
+
 enum ScaleType {
   major('Major', [0, 2, 4, 5, 7, 9, 11]),
   minor('Natural minor', [0, 2, 3, 5, 7, 8, 10]);

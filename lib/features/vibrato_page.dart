@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../app/widgets.dart';
@@ -108,9 +110,24 @@ class _VibratoPageState extends State<VibratoPage> {
                       constraints: const BoxConstraints(minHeight: 140),
                       width: double.infinity,
                       child: CustomPaint(
-                        painter: _TracePainter(r?.trace ?? const [], colors),
+                        painter: _TracePainter(
+                          r?.trace ?? const [],
+                          r == null || r.seconds == 0 ? 2 : r.seconds,
+                          colors,
+                        ),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _Key(colors.primary, dashed: false),
+                      const Text('You'),
+                      const SizedBox(width: 20),
+                      _Key(colors.onSurfaceVariant, dashed: true),
+                      const Text('Ideal'),
+                    ],
                   ),
                   const SizedBox(height: 20),
                   pair(
@@ -135,23 +152,67 @@ class _VibratoPageState extends State<VibratoPage> {
             onPressed: _mic.active ? _mic.stop : _start,
           ),
           ErrorNote(_mic.error),
-          const SizedBox(height: 16),
-          Text(
-            'Flute vibrato is often around 4 to 6 pulses per second. '
-            'The right speed depends on the music.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: colors.onSurfaceVariant),
-          ),
         ],
       ),
     );
   }
 }
 
+/// An even vibrato: 5 pulses a second, 15 cents either side.
+const _idealRate = 5.0, _idealCents = 15.0;
+
+void _dashed(Canvas canvas, Path path, Paint paint) {
+  for (final metric in path.computeMetrics()) {
+    for (var d = 0.0; d < metric.length; d += 10) {
+      canvas.drawPath(metric.extractPath(d, d + 6), paint);
+    }
+  }
+}
+
+class _Key extends StatelessWidget {
+  const _Key(this.color, {required this.dashed});
+
+  final Color color;
+  final bool dashed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: CustomPaint(
+      size: const Size(24, 10),
+      painter: _KeyPainter(color, dashed),
+    ),
+  );
+}
+
+class _KeyPainter extends CustomPainter {
+  const _KeyPainter(this.color, this.dashed);
+
+  final Color color;
+  final bool dashed;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = dashed ? 2 : 2.5
+      ..style = PaintingStyle.stroke;
+    final line = Path()
+      ..moveTo(0, size.height / 2)
+      ..lineTo(size.width, size.height / 2);
+    dashed ? _dashed(canvas, line, paint) : canvas.drawPath(line, paint);
+  }
+
+  @override
+  bool shouldRepaint(_KeyPainter old) =>
+      old.color != color || old.dashed != dashed;
+}
+
 class _TracePainter extends CustomPainter {
-  const _TracePainter(this.trace, this.colors);
+  const _TracePainter(this.trace, this.seconds, this.colors);
 
   final List<double> trace;
+  final double seconds;
   final ColorScheme colors;
 
   @override
@@ -164,13 +225,35 @@ class _TracePainter extends CustomPainter {
         ..color = colors.outline
         ..strokeWidth = 1,
     );
+    final widest = trace.fold(
+      _idealCents * 1.6,
+      (m, v) => v.abs() > m ? v.abs() : m,
+    );
+    double y(double cents) => middle - cents / widest * (middle - 4);
+
+    final ideal = Path();
+    const steps = 240;
+    for (var i = 0; i <= steps; i++) {
+      final x = size.width * i / steps;
+      final cents =
+          _idealCents *
+          math.sin(2 * math.pi * _idealRate * seconds * i / steps);
+      i == 0 ? ideal.moveTo(x, y(cents)) : ideal.lineTo(x, y(cents));
+    }
+    _dashed(
+      canvas,
+      ideal,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = colors.onSurfaceVariant,
+    );
+
     if (trace.length < 2) return;
-    final widest = trace.fold(25.0, (m, v) => v.abs() > m ? v.abs() : m);
     final path = Path();
     for (var i = 0; i < trace.length; i++) {
       final x = size.width * i / (trace.length - 1);
-      final y = middle - trace[i] / widest * (middle - 4);
-      i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
+      i == 0 ? path.moveTo(x, y(trace[i])) : path.lineTo(x, y(trace[i]));
     }
     canvas.drawPath(
       path,
@@ -184,5 +267,5 @@ class _TracePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TracePainter old) =>
-      old.trace != trace || old.colors != colors;
+      old.trace != trace || old.seconds != seconds || old.colors != colors;
 }

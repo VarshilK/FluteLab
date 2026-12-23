@@ -15,6 +15,7 @@ class StaffView extends StatelessWidget {
     this.colors = const {},
     this.current,
     this.showNames = true,
+    this.keySignature = 0,
   });
 
   final List<WrittenNote> notes;
@@ -22,6 +23,11 @@ class StaffView extends StatelessWidget {
   final Map<int, Color> colors;
   final int? current;
   final bool showNames;
+
+  /// Sharps (positive) or flats (negative) after the clef.
+  final int keySignature;
+
+  double get _start => _clefWidth + keySignature.abs() * 10;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +37,7 @@ class StaffView extends StatelessWidget {
     final rowHeight = above + 4 * _gap + below + (showNames ? 18 : 0);
     return LayoutBuilder(
       builder: (context, box) {
-        final perRow = math.max(1, ((box.maxWidth - _clefWidth) / 38).floor());
+        final perRow = math.max(1, ((box.maxWidth - _start) / 38).floor());
         final rows = (notes.length / perRow).ceil();
         return Semantics(
           label: 'Notes: ${notes.map((n) => n.name).join(', ')}',
@@ -72,9 +78,10 @@ class _StaffPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rows = (view.notes.length / perRow).ceil();
-    final slot = (size.width - _clefWidth) / perRow;
+    final start = view._start;
+    final slot = (size.width - start) / perRow;
     double bottom(int row) => row * rowHeight + above + 4 * _gap;
-    double x(int i) => _clefWidth + (i % perRow + 0.5) * slot;
+    double x(int i) => start + (i % perRow + 0.5) * slot;
 
     if (view.current case final i?) {
       final top = (i ~/ perRow) * rowHeight;
@@ -95,6 +102,20 @@ class _StaffPainter extends CustomPainter {
         canvas.drawLine(Offset(0, y), Offset(size.width, y), _line);
       }
       _glyph(canvas, '𝄞', 4 * _gap, 20, bottom(row) - _gap, scheme.onSurface);
+      final key = view.keySignature;
+      const sharpSteps = [8, 5, 9, 6, 4, 7, 3],
+          flatSteps = [3, 7, 4, 6, 2, 5, 1];
+      for (var k = 0; k < key.abs(); k++) {
+        final step = (key > 0 ? sharpSteps : flatSteps)[k];
+        _glyph(
+          canvas,
+          key > 0 ? '♯' : '♭',
+          20,
+          _clefWidth + 2 + k * 10,
+          bottom(row) - step * _gap / 2,
+          scheme.onSurface,
+        );
+      }
     }
     for (var i = 0; i < view.notes.length; i++) {
       final row = i ~/ perRow;
@@ -132,7 +153,8 @@ class _StaffPainter extends CustomPainter {
     final up = step < 4;
     final stem = x + (up ? 5.3 : -5.3);
     canvas.drawLine(Offset(stem, y), Offset(stem, y + (up ? -28 : 28)), paint);
-    if (note.accidental != 0) {
+    if (note.accidental != 0 &&
+        note.accidental != keyAccidental(view.keySignature, note.letter)) {
       _glyph(canvas, note.accidental > 0 ? '♯' : '♭', 20, x - 14, y, color);
     }
     if (view.showNames) {

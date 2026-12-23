@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../features/about_page.dart';
-import '../features/ai_training_page.dart';
+import '../features/advanced_tools_page.dart';
 import '../features/home_page.dart';
 
 class AppShell extends StatefulWidget {
@@ -13,7 +13,12 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   static const _tabs = [
-    ('AI Training', Icons.insights_outlined, Icons.insights, AITrainingPage()),
+    (
+      'Advanced Tools',
+      Icons.insights_outlined,
+      Icons.insights,
+      AdvancedToolsPage(),
+    ),
     ('Home', Icons.home_outlined, Icons.home, HomePage()),
     ('About', Icons.info_outline, Icons.info, AboutPage()),
   ];
