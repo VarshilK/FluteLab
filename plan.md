@@ -626,7 +626,7 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - The metronome's color setting now changes the whole screen on each click, alternating light and dark colors, with black or white text, whichever reads better.
 - Scales Practice draws the key signature. Notes leave out sharps and flats that the key signature already gives.
 - "AI Training" is now "Advanced Tools".
-- Test colors: white with green rgb(22, 163, 74) in light mode, dark bluish gray with purple rgb(139, 92, 246) in dark mode. Both accents are below the 4.5:1 normally needed for small text (green 3.3:1 on white, purple 3.5:1 on the gray), so button labels on them are black.
+- Test colors: white with green rgb(22, 163, 74) in light mode, black with purple rgb(139, 92, 246) in dark mode. The green gives 3.3:1 on white, below the 4.5:1 normally needed for small text, so button labels on it are black.
 - Removed: the "Computer-made flute sound" line, the Practice and Test mode descriptions, "Use headphones", the vibrato footnote and the coach's "AI answers can be wrong" note. The Angle Check camera note stays.
 
 ### Audit issue status

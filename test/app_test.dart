@@ -206,10 +206,12 @@ void main() {
           c.onSurface, c.onSurfaceVariant, c.primary, //
           c.good, c.caution, c.bad, //
         ]) {
-          // The team's chosen test colors, green rgb(22, 163, 74) on white and
-          // purple rgb(139, 92, 246) on bluish gray, are about 3.3:1 to 3.5:1,
+          // rgb(22, 163, 74) is the team's chosen test green: 3.3:1 on white,
           // below the 4.5:1 normally needed for small text.
-          final least = front == c.primary ? 3.0 : 4.5;
+          final least =
+              front == c.primary && c.primary == const Color(0xFF16A34A)
+              ? 3.0
+              : 4.5;
           expect(contrast(front, back), greaterThan(least), reason: '$front');
         }
         expect(contrast(c.outline, back), greaterThan(3));
