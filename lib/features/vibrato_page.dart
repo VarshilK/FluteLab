@@ -59,7 +59,7 @@ class _VibratoPageState extends State<VibratoPage> {
     }
     if (_last != null) return 'Your last note';
     return _mic.active
-        ? 'Hold one note for at least two seconds'
+        ? 'Hold one long note'
         : 'Press Start and hold a long note';
   }
 
@@ -69,7 +69,11 @@ class _VibratoPageState extends State<VibratoPage> {
       ? 'None'
       : '±${value.toStringAsFixed(digits)} $unit';
 
-  static String _evenness(double? value) => switch (value) {
+  static String _rate(VibratoResult? r) =>
+      r == null ? '--' : r.rate?.toStringAsFixed(1) ?? 'None';
+
+  static String _evenness(VibratoResult? r) => switch (r?.evenness) {
+    null when r != null => 'Steady',
     null => '--',
     >= 0.85 => 'Even',
     >= 0.7 => 'Fairly even',
@@ -131,11 +135,8 @@ class _VibratoPageState extends State<VibratoPage> {
                   ),
                   const SizedBox(height: 20),
                   pair(
-                    Stat(
-                      'Pulses per second',
-                      r?.rate?.toStringAsFixed(1) ?? '--',
-                    ),
-                    Stat('Evenness', _evenness(r?.evenness)),
+                    Stat('Pulses per second', _rate(r)),
+                    Stat('Evenness', _evenness(r)),
                   ),
                   const SizedBox(height: 16),
                   pair(

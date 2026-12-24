@@ -57,10 +57,16 @@ VibratoResult analyseVibrato(
   final pitchSwing = pitch.size / (dip(pitch.rate, lag) * (1 - x * x / 10));
   final loudSwing = loud.size / dip(loud.rate, PitchTracker.window);
 
-  final pitchOk = pitchSwing >= 5 && pitch.regularity >= 0.5;
-  final loudOk = loudSwing >= 1 && loud.regularity >= 0.5;
+  final pitchOk = pitchSwing >= 5 && pitch.regularity >= 0.4;
+  final loudOk = loudSwing >= 1 && loud.regularity >= 0.4;
   if (!pitchOk && !loudOk) {
-    return VibratoResult(VibratoState.steady, trace: cents, seconds: span);
+    return VibratoResult(
+      VibratoState.steady,
+      cents: pitchSwing,
+      loudnessDb: loudSwing,
+      trace: cents,
+      seconds: span,
+    );
   }
   final main = pitchOk ? pitch : loud;
   return VibratoResult(
@@ -75,9 +81,9 @@ VibratoResult analyseVibrato(
 }
 
 /// The note being held now, back to where it started: up to two seconds, with
-/// short dropouts allowed. Null while no note has lasted 1.2 seconds.
+/// short dropouts allowed. Null while no note has lasted a second.
 List<PitchReading>? _heldNote(List<PitchReading> readings) {
-  const longest = 2.0, shortest = 1.2, longestGap = 0.08;
+  const longest = 2.0, shortest = 1.0, longestGap = 0.15;
   if (readings.isEmpty) return null;
   final end = readings.last.time;
   final recent = [
@@ -101,7 +107,7 @@ List<PitchReading>? _heldNote(List<PitchReading> readings) {
     all++;
     gapSince = r.time;
   }
-  if (held.length < 2 || held.length < 0.85 * all) return null;
+  if (held.length < 2 || held.length < 0.7 * all) return null;
   final list = held.reversed.toList();
   return list.last.time - list.first.time < shortest ? null : list;
 }

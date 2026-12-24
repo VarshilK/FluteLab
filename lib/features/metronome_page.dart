@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -53,7 +52,6 @@ class _MetronomePageState extends State<MetronomePage>
     super.initState();
     _ticker = createTicker((_) => _showBeat());
     settings.clickSound.addListener(_change);
-    settings.clickVolume.addListener(_setVolume);
     settings.beatColors.addListener(_redraw);
     _lifecycle = AppLifecycleListener(
       onHide: () {
@@ -65,7 +63,6 @@ class _MetronomePageState extends State<MetronomePage>
   @override
   void dispose() {
     settings.clickSound.removeListener(_change);
-    settings.clickVolume.removeListener(_setVolume);
     settings.beatColors.removeListener(_redraw);
     _restart?.cancel();
     _ticker.dispose();
@@ -73,12 +70,6 @@ class _MetronomePageState extends State<MetronomePage>
     _player.stop();
     super.dispose();
   }
-
-  // Hearing is not linear: squaring makes the slider feel even.
-  double get _volume =>
-      math.pow(settings.clickVolume.value / 100, 2).toDouble();
-
-  void _setVolume() => _player.setVolume(_volume);
 
   void _redraw() => setState(() {});
 
@@ -98,7 +89,6 @@ class _MetronomePageState extends State<MetronomePage>
         accentEvery: _beats,
         loop: true,
         sound: settings.clickSound.value,
-        volume: _volume,
       );
     } catch (_) {
       if (!mounted) return;
@@ -304,13 +294,6 @@ class _MetronomePageState extends State<MetronomePage>
                 onSelectionChanged: (s) => _change(beats: s.first),
               ),
               const SizedBox(height: 8),
-              const Row(
-                children: [
-                  Text('Volume'),
-                  SizedBox(width: 16),
-                  Expanded(child: ClickVolumeSlider()),
-                ],
-              ),
               _row('Sound', const ClickSoundPicker()),
               _row('Change color on each click', const BeatColorsSwitch()),
             ],

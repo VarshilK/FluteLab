@@ -629,6 +629,12 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - Test colors: white with green rgb(22, 163, 74) in light mode, black with purple rgb(139, 92, 246) in dark mode. The green gives 3.3:1 on white, below the 4.5:1 normally needed for small text, so button labels on it are black.
 - Removed: the "Computer-made flute sound" line, the Practice and Test mode descriptions, "Use headphones", the vibrato footnote and the coach's "AI answers can be wrong" note. The Angle Check camera note stays.
 
+### 2026-12-24: Metronome volume, Angle Check note, vibrato stats
+
+- The metronome has no volume slider. It plays at full level and the phone or computer volume buttons control it. The saved volume setting is gone.
+- Angle Check note now reads "Video is stored only on this device".
+- Vibrato Scanner fills all four sections for every held note. A note without vibrato shows "None" pulses, "Steady", and the small pitch and loudness swings it measured, instead of "--". It also copes better with room noise: a note counts after 1 second, dropouts up to 0.15 seconds are allowed, and the evenness cut-off went from 0.5 to 0.4. On the Syrinx recording with added room noise and echo, readings with vibrato rose from 33 to 65. Straight test notes in the same noise were never called vibrato.
+
 ### Audit issue status
 
 | Status | Issues |

@@ -18,9 +18,6 @@ class Settings {
 
   final clickSound = ValueNotifier(ClickSound.click);
 
-  /// Metronome volume in percent.
-  final clickVolume = ValueNotifier(50);
-
   final beatColors = ValueNotifier(false);
 
   Future<void> load() async {
@@ -33,7 +30,6 @@ class Settings {
       clickSound.value =
           ClickSound.values.asNameMap()[saved.getString('clickSound')] ??
           ClickSound.click;
-      clickVolume.value = (saved.getInt('clickVolume') ?? 50).clamp(5, 100);
       beatColors.value = saved.getBool('beatColors') ?? false;
     } catch (_) {
       // Storage can be blocked, for example in private browsing. Use defaults.
@@ -43,7 +39,6 @@ class Settings {
     flats.addListener(_save);
     liveMarks.addListener(_save);
     clickSound.addListener(_save);
-    clickVolume.addListener(_save);
     beatColors.addListener(_save);
   }
 
@@ -55,7 +50,6 @@ class Settings {
       await saved.setBool('flats', flats.value);
       await saved.setBool('liveMarks', liveMarks.value);
       await saved.setString('clickSound', clickSound.value.name);
-      await saved.setInt('clickVolume', clickVolume.value);
       await saved.setBool('beatColors', beatColors.value);
     } catch (_) {}
   }

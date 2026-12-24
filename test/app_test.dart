@@ -154,7 +154,6 @@ void main() {
     settings.flats.value = false;
     settings.liveMarks.value = true;
     settings.clickSound.value = ClickSound.click;
-    settings.clickVolume.value = 50;
     settings.beatColors.value = false;
   });
 
@@ -272,17 +271,14 @@ void main() {
     ]);
   });
 
-  testWidgets('metronome sound, volume and color can be changed', (
-    tester,
-  ) async {
+  testWidgets('metronome sound and color can be changed', (tester) async {
     await open(tester, tool: 'Metronome');
     expect(find.text('Andante'), findsOneWidget);
     await press(tester, 'Start');
     final player = FakeClicks.last!;
     expect(player.sound, ClickSound.click);
-    expect(player.volume, closeTo(0.25, 0.001));
-    settings.clickVolume.value = 100;
     expect(player.volume, 1);
+    expect(find.text('Volume'), findsNothing);
 
     await press(tester, 'Click');
     await tester.pump(const Duration(milliseconds: 400));
@@ -314,13 +310,11 @@ void main() {
     final first = Settings();
     await first.load();
     first.clickSound.value = ClickSound.wood;
-    first.clickVolume.value = 95;
     first.beatColors.value = true;
     await tester.pump();
     final second = Settings();
     await second.load();
     expect(second.clickSound.value, ClickSound.wood);
-    expect(second.clickVolume.value, 95);
     expect(second.beatColors.value, isTrue);
   });
 
@@ -468,6 +462,19 @@ void main() {
     expect(find.text('5.0'), findsOneWidget);
     await press(tester, 'Stop');
     expect(find.text('Your last note'), findsOneWidget);
+  });
+
+  testWidgets('vibrato scanner fills every section for a straight note', (
+    tester,
+  ) async {
+    await open(tester, tool: 'Vibrato Scanner');
+    await press(tester, 'Start');
+    FakeMic.last!.hear(Synth()..tone(660, 2.4));
+    await tester.pump();
+    expect(find.text('No vibrato detected'), findsOneWidget);
+    expect(find.text('--'), findsNothing);
+    expect(find.text('None'), findsWidgets);
+    expect(find.text('Steady'), findsOneWidget);
   });
 
   testWidgets('fingering chart shows alternates', (tester) async {

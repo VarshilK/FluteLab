@@ -192,7 +192,7 @@ class _AnglePageState extends State<AnglePage> {
         ),
         const SizedBox(height: 16),
         Text(
-          'Video is stored locally, measurements are estimates',
+          'Video is stored only on this device',
           textAlign: TextAlign.center,
           style: TextStyle(color: colors.onSurfaceVariant),
         ),

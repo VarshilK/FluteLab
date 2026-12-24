@@ -32,26 +32,3 @@ class BeatColorsSwitch extends StatelessWidget {
     ),
   );
 }
-
-class ClickVolumeSlider extends StatelessWidget {
-  const ClickVolumeSlider({super.key});
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: settings.clickVolume,
-    builder: (context, volume, _) => Row(
-      children: [
-        Expanded(
-          child: Slider(
-            min: 5,
-            max: 100,
-            value: volume.toDouble(),
-            semanticFormatterCallback: (v) => 'Volume ${v.round()}%',
-            onChanged: (v) => settings.clickVolume.value = v.round(),
-          ),
-        ),
-        SizedBox(width: 48, child: Text('$volume%', textAlign: TextAlign.end)),
-      ],
-    ),
-  );
-}
