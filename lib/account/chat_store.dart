@@ -16,6 +16,15 @@ abstract class ChatStore {
 
 ChatStore get chatStore => signedIn ? _AccountChats() : _DeviceChats();
 
+/// Moves the chats kept on this device into the account just signed in to.
+Future<void> moveDeviceChats() async {
+  final device = _DeviceChats();
+  for (final chat in (await device.load()).reversed) {
+    await accounts.saveChat(chat);
+    await device.delete(chat.id);
+  }
+}
+
 class _AccountChats implements ChatStore {
   @override
   Future<List<SavedChat>> load() => accounts.loadChats();

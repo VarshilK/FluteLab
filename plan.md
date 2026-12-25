@@ -466,7 +466,7 @@ The app side is built and tested against a local stand-in for Supabase. What rem
 
 - **Sign-in:** Google, or email and password. New accounts pick a username (3 to 30 letters, numbers, dots, dashes or underscores), checked for uniqueness before sign-up. Email accounts confirm their address. "Forgot password?" sends a reset link.
 - **Saved to the account:** the instrument, coach chats, and uploaded sheet music (the PDF in a private `sheet-music` bucket, plus its settings and last page in `pieces`). Everything is behind Row Level Security, so each user reaches only their own rows and files (`supabase/schema.sql`).
-- **Signed out:** coach chats are kept on the device (the last 30), and sheet music lasts until the app closes. Device chats are not moved into an account at sign-in.
+- **Signing in is optional, any time:** from About, or from prompts in Sheet Music, Saved chats, and the coach when a signed-out student runs out of questions. Signed out, chats stay on the device (the last 30) and sheet music lasts until the app closes; at sign-in both move into the account.
 - **Instrument:** chosen in About, Settings (Flute, Clarinet, Saxophone, Trumpet, Violin) and remembered on the device. At sign-in the account's choice wins; a new account takes the device's.
 - **Keys:** the app holds only the publishable key, passed at build time. The secret key never goes in the app.
 - **Privacy:** audio and video still never leave the device.
@@ -637,6 +637,12 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - New packages: `pdfrx` (draws PDFs on every platform, using PDFium; on the web it ships its own WebAssembly build), `file_picker` and `wakelock_plus`.
 - iOS minimum raised from 13 to 15 and macOS from 10.15 to 12, which `pdfrx` requires. Building the Windows app needs Windows Developer Mode.
 - Accounts with Supabase are planned for later (9.1).
+
+### 2026-12-25: Sign in from the tools, live fix
+
+- Sign-in prompts in Sheet Music, Saved chats and the coach's limit message. Chats and music from before sign-in move into the account.
+- Live "Your account could not be reached": the project does not open new tables to the app automatically. `supabase/grants.sql` (now also in `schema.sql`) grants signed-in users access; Row Level Security still limits them to their own rows.
+- Later, from the pasted list: test or practice mode with uploaded music.
 
 ### 2026-12-24: Gemini coach
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../account/account.dart';
+import '../account/sign_in_page.dart';
 import '../app/full_screen.dart';
 import '../app/widgets.dart';
 import '../sheet/sheet_music.dart';
@@ -136,6 +137,10 @@ class _SheetMusicPageState extends State<SheetMusicPage> {
         label: const Text('Upload PDF'),
       ),
       ErrorNote(_error),
+      const SignInPrompt(
+        'Sign in to keep your music on all your devices',
+        padding: EdgeInsets.only(top: 8),
+      ),
     ],
   );
 }

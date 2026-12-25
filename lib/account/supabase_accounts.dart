@@ -72,16 +72,20 @@ class SupabaseAccounts implements AccountService {
     } on AccountException {
       rethrow;
     } on AuthException catch (e) {
+      debugPrint('Auth: ${e.code} ${e.message}');
       throw AccountException(_authMessage(e));
-    } on PostgrestException {
+    } on PostgrestException catch (e) {
+      debugPrint('Database: ${e.code} ${e.message}');
       throw const AccountException(
         'Your account could not be reached. Try again.',
       );
-    } on StorageException {
+    } on StorageException catch (e) {
+      debugPrint('Storage: ${e.statusCode} ${e.message}');
       throw const AccountException(
         'The file could not be saved to your account. Try again.',
       );
-    } catch (_) {
+    } catch (e) {
+      debugPrint('Account: $e');
       throw const AccountException('Check your connection and try again.');
     }
   }

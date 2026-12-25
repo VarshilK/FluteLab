@@ -93,6 +93,11 @@ create policy "Own pieces" on public.pieces
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
+-- Some projects do not open new tables to the app automatically. Signed-in
+-- users get access here; Row Level Security above still limits them to their
+-- own rows. Signed-out visitors get none.
+grant select, insert, update, delete on public.profiles, public.coach_chats, public.pieces to authenticated;
+
 -- Private bucket for the PDFs: 20 MB each, PDFs only.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('sheet-music', 'sheet-music', false, 20971520, array['application/pdf']);

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../account/account.dart';
 import '../account/chat_store.dart';
+import '../account/sign_in_page.dart';
 import 'coach.dart';
 
 const _suggestions = [
@@ -97,9 +98,14 @@ class _CoachPanelState extends State<CoachPanel> {
           Expanded(
             child: _chat.messages.isEmpty ? _welcome(context) : _messages(),
           ),
-          if (_chat.resting)
-            _notice(context, coachRest.value!.message)
-          else if (_chat.error case final error?)
+          if (_chat.resting) ...[
+            _notice(context, coachRest.value!.message),
+            if (coachRest.value!.message.contains('Sign in'))
+              const SignInPrompt(
+                'Sign in for more questions',
+                padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+              ),
+          ] else if (_chat.error case final error?)
             _problem(context, error),
           const Divider(height: 1),
           _composer(context),
@@ -510,6 +516,11 @@ class _SavedChatsState extends State<_SavedChats> {
                   ],
                 ),
               ),
+            const SignInPrompt(
+              'Sign in to keep chats on all your devices',
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              closeFirst: true,
+            ),
             const SizedBox(height: 8),
           ],
         ),

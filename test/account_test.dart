@@ -301,6 +301,34 @@ void main() {
     expect(fake.instrument, 'trumpet');
   });
 
+  testWidgets('music uploaded before signing in moves into the account', (
+    tester,
+  ) async {
+    await openApp(tester, tab: 'Advanced Tools', tool: 'Sheet Music');
+    await tester.tap(find.text('Upload PDF'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(fake.pieces, isEmpty);
+    expect(
+      find.text('Sign in to keep your music on all your devices'),
+      findsOneWidget,
+    );
+
+    fake.signInAs('ryan');
+    await tester.pumpAndSettle();
+    expect(fake.pieces.single.title, 'Etude');
+    expect(find.text('Etude'), findsOneWidget);
+    expect(
+      find.text('Sign in to keep your music on all your devices'),
+      findsNothing,
+    );
+  });
+
   testWidgets('sheet music is saved to and loaded from the account', (
     tester,
   ) async {
@@ -356,21 +384,36 @@ void main() {
     expect(find.text('What are you working on?'), findsOneWidget);
     await tester.tap(find.byTooltip('Saved chats'));
     await tester.pumpAndSettle();
+    expect(
+      find.text('Sign in to keep chats on all your devices'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Give me a 15 minute warm-up').last);
     await tester.pumpAndSettle();
     expect(find.text('Answer to Give me a 15 minute warm-up'), findsOneWidget);
 
     fake.signInAs('ryan');
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(
+      fake.chats.values.single.title,
+      'Give me a 15 minute warm-up',
+      reason: 'chats on the device move into the account',
+    );
     await tester.tap(find.byTooltip('New chat'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('How do I start learning vibrato?'));
     await tester.pumpAndSettle();
-    expect(fake.chats.values.single.title, 'How do I start learning vibrato?');
+    expect(fake.chats, hasLength(2));
     await tester.tap(find.byTooltip('Saved chats'));
     await tester.pumpAndSettle();
     expect(find.text('How do I start learning vibrato?'), findsWidgets);
-    expect(find.text('Give me a 15 minute warm-up'), findsNothing);
+    expect(find.text('Give me a 15 minute warm-up'), findsWidgets);
+    expect(
+      find.text('Sign in to keep chats on all your devices'),
+      findsNothing,
+    );
+    await tester.tap(find.byTooltip('Delete chat').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Delete chat'));
     await tester.pumpAndSettle();
     expect(fake.chats, isEmpty);
@@ -406,5 +449,20 @@ void main() {
     );
     fake.signInAs('ryan');
     expect(coachRest.value, isNull);
+  });
+
+  testWidgets('a signed-out student out of questions can sign in for more', (
+    tester,
+  ) async {
+    coachRest.value = CoachRest(
+      DateTime.now().add(const Duration(hours: 1)),
+      usedUpSignIn,
+    );
+    createCoach = EchoCoach.new;
+    await openApp(tester, tab: 'Advanced Tools');
+    await tester.tap(find.text('Sign in for more questions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Continue with Google'), findsOneWidget);
+    coachRest.value = null;
   });
 }

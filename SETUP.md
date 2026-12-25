@@ -45,7 +45,7 @@ On an Android emulator, use `http://10.0.2.2:8787/coach/chat` instead. A real ph
 Until this is done, the app works without accounts and the sign-in screen says "Accounts are not set up yet."
 
 1. Create a project at supabase.com.
-2. In the project, open the SQL Editor, paste all of `supabase/schema.sql` and run it. It makes the `profiles`, `coach_chats` and `pieces` tables, the private `sheet-music` file bucket, and the rules that let each person see only their own data.
+2. In the project, open the SQL Editor, paste all of `supabase/schema.sql` and run it. It makes the `profiles`, `coach_chats` and `pieces` tables, the private `sheet-music` file bucket, and the rules that let each person see only their own data. (If you ran an older copy, also run `supabase/grants.sql`.)
 3. Under Authentication, Sign In / Providers:
    - Email: leave it on, with "Confirm email" on.
    - Google: turn it on and paste a client ID and secret. Make them in Google Cloud Console under APIs & Services, Credentials, as an OAuth client of type "Web application", with this authorized redirect URI: `https://<your project ref>.supabase.co/auth/v1/callback`.

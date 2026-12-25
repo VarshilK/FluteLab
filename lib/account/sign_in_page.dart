@@ -221,3 +221,43 @@ class _SignInPageState extends State<SignInPage> {
     );
   }
 }
+
+/// A link to sign in, shown while accounts are set up and nobody is signed in.
+class SignInPrompt extends StatelessWidget {
+  const SignInPrompt(
+    this.text, {
+    super.key,
+    this.padding = EdgeInsets.zero,
+    this.closeFirst = false,
+  });
+
+  final String text;
+  final EdgeInsetsGeometry padding;
+
+  /// Closes the sheet or dialog the prompt is in before opening sign-in.
+  final bool closeFirst;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: accounts.user,
+    builder: (context, user, _) => !accounts.connected || user != null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: padding,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () {
+                  final navigator = Navigator.of(context);
+                  if (closeFirst) navigator.pop();
+                  navigator.push(
+                    MaterialPageRoute<void>(builder: (_) => const SignInPage()),
+                  );
+                },
+                icon: const Icon(Icons.account_circle_outlined),
+                label: Text(text),
+              ),
+            ),
+          ),
+  );
+}
