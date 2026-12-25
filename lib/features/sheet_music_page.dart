@@ -134,6 +134,7 @@ class PieceSetup extends StatefulWidget {
 class _PieceSetupState extends State<PieceSetup> {
   late final _title = TextEditingController(text: widget.name);
   final _measures = TextEditingController();
+  bool? _auto;
   bool? _repeats;
   int _beats = 4;
 
@@ -141,7 +142,9 @@ class _PieceSetupState extends State<PieceSetup> {
 
   bool get _ready =>
       _title.text.trim().isNotEmpty &&
-      (_repeats == true || (_repeats == false && _measureCount > 0));
+      (_auto == false ||
+          (_auto == true &&
+              (_repeats == true || (_repeats == false && _measureCount > 0))));
 
   @override
   void dispose() {
@@ -157,12 +160,25 @@ class _PieceSetupState extends State<PieceSetup> {
         title: _title.text.trim(),
         bytes: widget.bytes,
         pages: widget.pages,
-        repeats: _repeats!,
+        autoFlip: _auto!,
+        repeats: _repeats ?? false,
         beatsPerMeasure: _beats,
-        measures: _repeats! ? 0 : _measureCount,
+        measures: _auto! && _repeats == false ? _measureCount : 0,
       ),
     );
   }
+
+  Widget _yesNo(bool? value, ValueChanged<bool?> onChanged) =>
+      SegmentedButton<bool>(
+        showSelectedIcon: false,
+        emptySelectionAllowed: true,
+        segments: const [
+          ButtonSegment(value: false, label: Text('No')),
+          ButtonSegment(value: true, label: Text('Yes')),
+        ],
+        selected: {?value},
+        onSelectionChanged: (s) => onChanged(s.firstOrNull),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -184,23 +200,17 @@ class _PieceSetupState extends State<PieceSetup> {
                 decoration: const InputDecoration(labelText: 'Title'),
                 onChanged: (_) => setState(() {}),
               ),
-              label('Does it have repeats, D.S., D.C. or a coda?'),
-              SegmentedButton<bool>(
-                showSelectedIcon: false,
-                emptySelectionAllowed: true,
-                segments: const [
-                  ButtonSegment(value: false, label: Text('No')),
-                  ButtonSegment(value: true, label: Text('Yes')),
-                ],
-                selected: {?_repeats},
-                onSelectionChanged: (s) =>
-                    setState(() => _repeats = s.firstOrNull),
-              ),
-              if (_repeats == true) ...[
-                const SizedBox(height: 12),
-                const Text('Pages flip only when you flip them.'),
+              label('Do you want pages to flip automatically?'),
+              _yesNo(_auto, (v) => setState(() => _auto = v)),
+              if (_auto == true) ...[
+                label('Does it have repeats, D.S., D.C. or a coda?'),
+                _yesNo(_repeats, (v) => setState(() => _repeats = v)),
               ],
-              if (_repeats == false) ...[
+              if (_auto == true && _repeats == true) ...[
+                const SizedBox(height: 12),
+                const Text('No auto-flip available (yet)'),
+              ],
+              if (_auto == true && _repeats == false) ...[
                 label('Beats per measure'),
                 SegmentedButton<int>(
                   showSelectedIcon: false,

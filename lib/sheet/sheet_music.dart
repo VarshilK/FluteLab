@@ -10,6 +10,7 @@ class SheetPiece {
     required this.title,
     required this.bytes,
     required this.pages,
+    this.autoFlip = true,
     required this.repeats,
     this.beatsPerMeasure = 4,
     this.measures = 0,
@@ -19,6 +20,9 @@ class SheetPiece {
   final String title;
   final Uint8List bytes;
   final int pages;
+
+  /// Whether the student asked for pages to flip by themselves.
+  final bool autoFlip;
 
   /// Repeats, D.S., D.C. or a coda make the page order unpredictable, so such
   /// pieces are only flipped by hand.
@@ -30,7 +34,7 @@ class SheetPiece {
 
   static const minBpm = 30, maxBpm = 240;
 
-  bool get canAutoFlip => !repeats && measures > 0;
+  bool get canAutoFlip => autoFlip && !repeats && measures > 0;
 
   /// How long each page lasts, taking the measures as spread evenly.
   double get secondsPerPage => measures / pages * beatsPerMeasure * 60 / bpm;

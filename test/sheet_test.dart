@@ -74,7 +74,14 @@ void main() {
     Finder save() => find.widgetWithText(FilledButton, 'Save');
     expect(tester.widget<FilledButton>(save()).onPressed, isNull);
 
-    await tester.tap(find.text('No'));
+    expect(
+      find.text('Does it have repeats, D.S., D.C. or a coda?'),
+      findsNothing,
+    );
+    await tester.tap(find.text('Yes'));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(save()).onPressed, isNull);
+    await tester.tap(find.text('No').last);
     await tester.pump();
     expect(tester.widget<FilledButton>(save()).onPressed, isNull);
     await tester.tap(find.text('3'));
@@ -155,6 +162,43 @@ void main() {
     await tester.tap(find.byTooltip('Next page'));
     await tester.pump();
     expect(find.text('2 / 4'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('no auto flip skips the other questions', (tester) async {
+    await openMusic(tester);
+    await tester.tap(find.text('Upload PDF'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No'));
+    await tester.pump();
+    expect(
+      find.text('Does it have repeats, D.S., D.C. or a coda?'),
+      findsNothing,
+    );
+    expect(find.text('Measures in the piece'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(sheetLibrary.value.single.canAutoFlip, isFalse);
+    expect(find.text('Play'), findsNothing);
+    expect(find.byType(Switch), findsNothing);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('repeats mean no auto flip yet', (tester) async {
+    await openMusic(tester);
+    await tester.tap(find.text('Upload PDF'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes'));
+    await tester.pump();
+    await tester.tap(find.text('Yes').last);
+    await tester.pump();
+    expect(find.text('No auto-flip available (yet)'), findsOneWidget);
+    expect(find.text('Measures in the piece'), findsNothing);
+    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(sheetLibrary.value.single.canAutoFlip, isFalse);
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
   });

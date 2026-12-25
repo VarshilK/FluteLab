@@ -135,7 +135,7 @@ The camera and mic start only when the user presses Start. Each feature requests
 
 Students upload a PDF of their music and read it full screen while they play.
 
-- **Upload:** a PDF from the device. The app asks once: the title, whether the piece has repeats, D.S., D.C. or a coda, and, if it has none, the beats per measure and the number of measures.
+- **Upload:** a PDF from the device. The app asks once: the title, then whether they want pages to flip automatically. Only if they do, it asks whether the piece has repeats, D.S., D.C. or a coda. With repeats it says "No auto-flip available (yet)"; without, it asks the beats per measure and the number of measures.
 - **Automatic flipping:** only for pieces without repeats, since the page order of the others is not predictable. Each page lasts (measures / pages) x beats per measure x 60 / tempo seconds, taking the measures as spread evenly. A semi-transparent arrow flashes on the right for a measure or 2 seconds before each flip (never more than 40% of the page). Changing the tempo keeps the place on the page; a manual flip restarts the page timer.
 - **By hand, always:** tap the right or left side, swipe, use the arrow buttons, or the arrow and Page Up/Down keys (which page-turner pedals send). The auto flip switch is on the same screen.
 - **Screen:** the player fills the screen (browser full screen on the web, hidden system bars on phones) and keeps the screen awake.
