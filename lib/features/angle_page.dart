@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app/settings.dart';
 import '../app/widgets.dart';
 import '../vision/angles.dart';
 import '../vision/pose_camera.dart';
@@ -63,7 +64,7 @@ class _AnglePageState extends State<AnglePage> {
       setState(() {
         _running = _loading = false;
         _error = '$e'.contains('NotAllowed')
-            ? 'FluteLab needs the camera for this. '
+            ? '${settings.studioName} needs the camera for this. '
                   'Allow it in your browser settings, then try again.'
             : 'Angle Check could not start. Check your camera and internet '
                   'connection.';

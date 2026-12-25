@@ -27,12 +27,12 @@ class FluteLabApp extends StatelessWidget {
   const FluteLabApp({super.key});
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: settings.theme,
-    builder: (context, mode, _) => MaterialApp(
-      title: 'FluteLab',
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([settings.theme, settings.instrument]),
+    builder: (context, _) => MaterialApp(
+      title: settings.studioName,
       debugShowCheckedModeBanner: false,
-      themeMode: mode,
+      themeMode: settings.theme.value,
       theme: lightTheme,
       darkTheme: darkTheme,
       home: const AppShell(),

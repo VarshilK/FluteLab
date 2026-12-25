@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../app/settings.dart';
 import '../app/widgets.dart';
 import 'fingering_page.dart';
 import 'metronome_page.dart';
@@ -41,7 +42,10 @@ class HomePage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const PageTitle('FluteLab'),
+                ValueListenableBuilder(
+                  valueListenable: settings.instrument,
+                  builder: (context, _, _) => PageTitle(settings.studioName),
+                ),
                 row(0),
                 SizedBox(height: gap),
                 row(2),

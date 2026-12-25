@@ -12,15 +12,15 @@
 		</dict>
 	</array>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>FluteLab needs microphone access for the tuner, vibrato scanner and scales practice.</string>
+	<string>Soundworks Studio needs microphone access for the tuner, vibrato scanner and scales practice.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>FluteLab needs camera access to check your posture.</string>
+	<string>Soundworks Studio needs camera access to check your posture.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>FluteLab</string>
+	<string>Soundworks Studio</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,7 +28,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>FluteLab</string>
+	<string>Soundworks Studio</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

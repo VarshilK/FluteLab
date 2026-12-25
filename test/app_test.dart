@@ -161,7 +161,12 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    expect(find.text('FluteLab'), findsOneWidget);
+    expect(find.text('Flute Studio'), findsOneWidget);
+    settings.instrument.value = Instrument.clarinet;
+    await tester.pump();
+    expect(find.text('Clarinet Studio'), findsOneWidget);
+    settings.instrument.value = Instrument.flute;
+    await tester.pump();
     for (final t in [
       'Metronome', 'Tuner', 'Vibrato Scanner', 'Fingering Chart', //
     ]) {

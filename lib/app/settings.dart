@@ -35,6 +35,9 @@ class Settings {
 
   final instrument = ValueNotifier(Instrument.flute);
 
+  /// The app's name for the chosen instrument, such as Flute Studio.
+  String get studioName => '${instrument.value.label} Studio';
+
   Future<void> load() async {
     try {
       final saved = await SharedPreferences.getInstance();

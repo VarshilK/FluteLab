@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter/widgets.dart';
 import 'package:record/record.dart';
 
+import '../app/settings.dart';
+
 const micSampleRate = 44100;
 
 abstract class Mic {
@@ -84,7 +86,7 @@ class MicSession extends ChangeNotifier {
       if (identical(_mic, mic)) {
         _mic = null;
         error = e is MicDenied || '$e'.contains('NotAllowed')
-            ? 'FluteLab needs the microphone for this. '
+            ? '${settings.studioName} needs the microphone for this. '
                   'Allow it in your browser or phone settings, then try again.'
             : 'The microphone could not start. Check that one is connected.';
         if (!_disposed) notifyListeners();

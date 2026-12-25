@@ -116,10 +116,13 @@ class AboutPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 28),
-        Text(
-          'FluteLab 1.0.0',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+        ValueListenableBuilder(
+          valueListenable: settings.instrument,
+          builder: (context, _, _) => Text(
+            '${settings.studioName} 1.0.0',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          ),
         ),
       ],
     );
