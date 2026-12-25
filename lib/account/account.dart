@@ -68,6 +68,10 @@ abstract class AccountService {
   /// False until the app is built with the Supabase settings.
   bool get connected;
 
+  /// The signed-in session's token, sent to the coach so it counts questions
+  /// by account.
+  String? get accessToken;
+
   /// On the web this leaves the page and comes back signed in.
   Future<void> signInWithGoogle();
 
@@ -117,6 +121,9 @@ class OfflineAccounts implements AccountService {
 
   @override
   bool get connected => false;
+
+  @override
+  String? get accessToken => null;
 
   @override
   Future<void> signInWithGoogle() async => throw _off;

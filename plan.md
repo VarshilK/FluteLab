@@ -159,15 +159,13 @@ live UI <---- instant feedback, no network                          - validates 
 - Raw audio and video never leave the phone, which matters most for minors.
 - The app sends small JSON summaries, so cost is low and the provider can be swapped.
 
-**Server:** one small service (for example Firebase Functions) with two endpoints, `/coach/chat` and `/coach/feedback`. It:
-- keeps the model key in a secret manager;
-- requires Firebase App Check (App Attest on iOS, Play Integrity on Android, reCAPTCHA on web) and an anonymous user ID;
-- enforces per-user limits, a daily spending cap, size limits and timeouts;
+**Server:** a Supabase Edge Function, `supabase/functions/coach` (practice feedback later). It:
+- keeps the model key as a Supabase secret;
+- counts questions by account when signed in, by device otherwise (App Check can be added later against abuse);
+- enforces per-user limits, a daily pool, size limits;
 - logs metadata, not message content.
 
-**Model provider:** because of C6, do not build on the Gemini API unless Google confirms in writing that the use is allowed. An "18+" checkbox is weak cover for an app minors are likely to use.
-
-**Coach model: Claude Haiku 5.5** (`claude-haiku-5-5`) on every platform, with Apple's on-device model as an option on supported iPhones. See section 7.1 for the reasons and 7.2 for the integration.
+**Coach model: Gemini** (decided 2026-12-24, because of existing credits). C6 still applies: Google's terms limit use by people under 18, so get written confirmation from Google, or restrict the coach to adults, before a public release that minors may use. See section 7.1.
 
 ### 4.1 What leaves the phone
 
@@ -301,79 +299,51 @@ Students can ask any flute question: tone, breathing, fingerings, practice plans
 
 ### 7.1 Which model
 
-| Model | Price per million tokens (in / out) | Fit |
-|---|---|---|
-| **Claude Haiku 5.5** | $0.10 / $0.50 (prompts up to 100,000 tokens) | **Default.** Fastest and about 20 times cheaper than Sonnet; works on every device through the server |
-| Claude Sonnet 5.5 | $2 / $10 | Upgrade if Haiku misses the coach targets in section 8.2 |
-| Claude Opus 5.5 | $4 / $20 | Slower and more than short coaching answers should need |
-| Apple on-device model | Free | Optional on supported iPhones; see below |
-| Gemini | Not compared | Ruled out by its under-18 terms (C6) |
-
-None of these has been tested on flute questions yet. Run the same questions on each before choosing the final default.
-
-**Which model each user gets**
+The coach uses **Gemini** (`gemini-3.5-flash-lite` by default), because the team already has Gemini credits. It runs as a Supabase Edge Function, `supabase/functions/coach`, which holds the key and streams answers in the same format as the test server. The model can be changed with the `GEMINI_MODEL` setting without updating the app. None of the models has been tested on flute questions yet; run the coach targets in section 8.2 before release.
 
 | Device | Coach |
 |---|---|
-| iPhone 15 Pro, 15 Pro Max, iPhone 16 or later, with Apple Intelligence on | Haiku by default; "On-device coach" can be chosen in Settings |
-| Older iPhones, all Android phones, web | Haiku |
-| Offline without the on-device option, or over the limit | Prewritten tips |
+| All phones and the web | Gemini through the coach function |
+| Over the limit or offline | Prewritten tips |
 
-The on-device option needs a small native Swift bridge to Apple's Foundation Models framework. Check availability when the app runs, not by phone model, because the user can turn Apple Intelligence off. It uses the same rules and verified fingering table, and must pass the same tests before it is offered. Build it after the Haiku version works.
+An on-device option (Apple's Foundation Models) can be added later; it would use the same rules.
 
-### 7.1.1 Capacity and cost
+### 7.1.1 Limits and cost
 
-The server uses one pay-as-you-go Claude API account. There is no per-user fee or user limit; a Claude Pro or Max subscription is not a way to power an app. Estimates assume 20 messages per user per month, each with 3,000 input and 1,000 output tokens (including thinking), without caching:
+At Flash-Lite prices (about $0.30 in and $2.50 out per million tokens; check the current pricing page), a typical question with about 1,500 tokens in and 300 out costs about $0.0012.
 
-| Monthly budget | Haiku 5.5 ($0.0008 per message) | Sonnet 5.5 ($0.016 per message) |
-|---|---|---|
-| $5 | About 300 users | About 15 users |
-| $50 | About 3,100 users | About 150 users |
-| $500 (Start tier cap) | About 31,000 users | About 1,500 users |
-
-The Start tier also allows 400,000 output tokens a minute, or about 400 of these messages a minute across all users. New accounts may begin on lower limits. Set a monthly spending limit in the Claude Console and a daily per-user limit on the server. Apple's on-device model adds nothing to this usage.
-
-### 7.1.2 Budget: $5 a month maximum
-
-Model usage must cost $2 to $5 a month in total, across all users. At the estimate above, that is about 2,500 to 6,250 Haiku messages a month.
-
-1. **Hard stop:** set a $5 monthly spending limit in the Claude Console. Keep it as the backstop, not the main control.
-2. **Daily pool:** the server allows about 200 messages a day across all users ($5 spread over 30 days), so one busy day cannot use the whole month. Track actual cost from the token counts in each reply, and stop at $4.50 for the month.
-3. **Per user:** 5 messages a day to start. Keep this a server setting.
-4. **Smaller messages:** send only recent turns, ask for short answers, start at `low` effort, and cache the instructions.
-5. **No model for practice feedback:** scales and Angle Check use prewritten tips chosen from the measurements. `/coach/feedback` (sections 7.2 and 7.4) is deferred until the budget allows it.
-6. **When the pool is used up:** say "The coach is resting until tomorrow" and offer saved answers to common questions. All practice tools keep working.
-
-Sonnet is outside this budget: $5 buys only about 300 messages. There is no paid tier in the MVP.
+- **Per student:** 10 questions a day signed in, 3 a day signed out (by device). Counted on the server in `coach_usage`, by account when signed in, so clearing the browser cannot reset it.
+- **Daily pool:** 120 questions a day across everyone, about $4.30 a month at most. When it is used up: "The coach is resting until tomorrow." All practice tools keep working.
+- **Failed answers** (blocked, errors, cut off before any text) give the question back.
+- **Smaller requests:** only the last 10 turns are sent, answers are asked to be short, and thinking is off unless `GEMINI_THINKING` is set.
+- **Backstop:** a budget alert or cap in Google Cloud on the key's project.
+- All limits are function settings (SETUP.md, Turn on the coach), so they can grow as credits allow.
 
 ### 7.2 How integration works
 
 **Chat**
 1. The student sends a question, optionally attaching a recent result.
-2. The app calls `/coach/chat` with an App Check token. It never calls Anthropic directly and holds no model key.
+2. The app calls the coach function, with the sign-in token when signed in. It never calls Gemini directly and holds no model key.
 3. The server checks the token, limits and allowed fields, then adds the stored system prompt.
-4. The server calls the Claude Messages API using the official TypeScript SDK.
-5. If the model needs a fingering or scale, it calls `get_fingering(note)` or `get_scale(name)`. The server answers from the verified table, and the app draws the diagram from the same data.
+4. The server calls Gemini's streaming endpoint.
+5. Later: fingering and scale lookup tools answered from the verified table, so the model never makes up a fingering.
 6. The answer streams back to the phone as it is written.
 
 **Practice feedback**
 1. The phone finishes its analysis and shows the score at once, with no network.
 2. It sends the findings JSON to `/coach/feedback`.
-3. Claude returns JSON in a fixed schema. The server checks it **before** anything is shown.
+3. The model returns JSON in a fixed schema. The server checks it **before** anything is shown.
 4. If the check, network or model fails, the app shows a prewritten tip.
 
 **Request settings**
 
 | Setting | Value | Reason |
 |---|---|---|
-| `output_config.effort` | `low` to fit the budget; try `medium` if answers are weak | `medium` is the Haiku default; `low` is cheaper and faster |
-| `max_tokens` | About 4,000 to start | Thinking counts toward this limit, so a tight cap can cut off answers |
-| `output_config.format` | JSON schema, practice feedback only | Guarantees the shape, not the facts; the server still checks facts |
-| Tools | `strict: true` | Ensures valid tool inputs |
-| Prompt caching | On for the system prompt and tools | Cached input costs $0.01 instead of $0.10 per million tokens on Haiku |
-| `temperature`, `top_p`, `top_k` | Leave out | Haiku 5.5 docs say to omit them; Sonnet 5.5 returns an error |
+| `maxOutputTokens` | 1,500 (`GEMINI_MAX_TOKENS`) | Room for a short answer, and for thinking if it is turned on |
+| `thinkingConfig.thinkingLevel` | Off unless `GEMINI_THINKING` is set | Cheaper and faster |
+| `responseMimeType` with a schema | Practice feedback only, later | Guarantees the shape, not the facts; the server still checks facts |
 
-Read feedback JSON only when the stop reason is `end_turn`; otherwise use the prewritten tip. The model name and effort live in server settings, so they can change without an app update.
+Blocked prompts (`promptFeedback.blockReason`) and blocked answers get a polite message and the question back. The model name and limits live in function settings, so they change without an app update.
 
 ### 7.3 Rules in the prompt
 - Say "I measured" only for supplied measurements. Never claim to have heard or seen the student otherwise.
@@ -468,9 +438,9 @@ Each phase ends with something testable. Phases 2 and 5 can run in parallel afte
 - *Status 2026-12-19:* built. Grading passes with generated performances; real playing is untested.
 
 **Phase 4: coach**
-- Server, App Check, limits, chat, lookup tools, practice summaries.
+- Done: coach function, limits, chat. Left: lookup tools, practice summaries.
 - Privacy policy, age and parental consent flow, AI disclosure, data deletion.
-- Compare Haiku 5.5 and Sonnet 5.5 on the same questions.
+- Compare Gemini Flash-Lite and Flash on the same questions.
 - Then add the optional Apple on-device coach.
 - *Done when:* the MVP coach targets pass and no key is present in the built app.
 
@@ -509,11 +479,12 @@ The app side is built and tested against a local stand-in for Supabase. What rem
 - Extract only relevant measurements; raw audio and video stay on the phone (section 4.1).
 - Teacher review happens after the MVP (phase 6).
 - Model usage costs no more than $5 a month in total (section 7.1.2).
+- **Coach model: Gemini** (2026-12-24), because the team already has Gemini credits. This replaces the Claude Haiku plan in section 7.1. The coach server keeps the same protocol, so the app and saved chats do not change. Robot playback of sheet music and instrument-specific headings and cards come later.
 
 **Open**
 1. **Who is it for?** Recommended: assume minors will use it. This determines consent, privacy and store setup.
-2. **Coach model:** Claude Haiku 5.5 by default; confirm after testing, and have the terms for minors reviewed before public release.
-3. **Who owns the Anthropic and Firebase accounts and pays for usage?** Needed before phase 4.
+2. **Gemini terms for minors:** have them reviewed before public release.
+3. **Who owns the Google Cloud (Gemini) and Supabase accounts and pays for usage?**
 4. **When does the web app ship?** Recommended: after the phone MVP (section 4.2).
 
 ## 11. Sources
@@ -622,7 +593,7 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 
 ### 2026-12-20: coach test server, fewer comments (uncommitted)
 
-- `server/mock_coach.mjs` answers with canned text using the same protocol the real server will use, including the daily limits. Nothing is sent to Anthropic. See SETUP.md.
+- `server/mock_coach.mjs` answers with canned text using the same protocol as the coach function, including the daily limits. Nothing is sent to Gemini. See SETUP.md.
 - The app connects to a server when built with `--dart-define=COACH_URL=...`. Answers stream on the web, Android and iPhone. A random device ID, stored on the device, lets the server count each device's daily questions.
 - Each answer tells the app how many questions are left today and when they reset. After the last one, the text box and suggested questions are disabled until the reset, even after a reload. If the limit is hit some other way, such as the shared daily total running out, the unanswered question is removed and the same notice shows.
 - Pressing Enter to send no longer leaves the web text box looking active but not accepting typing.
@@ -666,6 +637,11 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - New packages: `pdfrx` (draws PDFs on every platform, using PDFium; on the web it ships its own WebAssembly build), `file_picker` and `wakelock_plus`.
 - iOS minimum raised from 13 to 15 and macOS from 10.15 to 12, which `pdfrx` requires. Building the Windows app needs Windows Developer Mode.
 - Accounts with Supabase are planned for later (9.1).
+
+### 2026-12-24: Gemini coach
+
+- Coach function `supabase/functions/coach` (Gemini, streaming), daily limits in `supabase/coach.sql`, tests in `handler_test.ts`.
+- The app uses it automatically when Supabase is set; it sends the instrument and, when signed in, the sign-in token. Signed-out students who run out are told they can sign in for more.
 
 ### 2026-12-24: Accounts (app side)
 

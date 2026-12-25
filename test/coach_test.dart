@@ -7,7 +7,7 @@ final later = DateTime.now().add(const Duration(hours: 2)).toIso8601String();
 HttpCoach serverSays(List<String> lines, {List<String>? sent}) => HttpCoach(
   Uri.parse('http://test/coach/chat'),
   'a' * 32,
-  post: (_, body) {
+  post: (_, body, _) {
     sent?.add(body);
     return Stream.fromIterable(lines);
   },

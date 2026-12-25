@@ -1,7 +1,7 @@
 // A stand-in for the coach server. It answers with canned text, so the app can
-// be tested without an Anthropic account. Run: node server/mock_coach.mjs
+// be tested without a Gemini key. Run: node server/mock_coach.mjs
 //
-// It speaks the same protocol as the real server will:
+// It speaks the same protocol as supabase/functions/coach:
 //   POST /coach/chat  {"device": "...", "messages": [{"role": "student" | "coach",
 //                      "text": "...", "attachment": {"title", "details"}}]}
 //   200: one JSON object per line: {"text": "..."} pieces, then {"done": true}

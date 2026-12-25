@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../app/settings.dart';
+import '../coach/coach.dart';
 import '../sheet/sheet_music.dart';
 import 'account.dart';
 
@@ -9,9 +10,12 @@ import 'account.dart';
 VoidCallback startAccountSync() {
   String? syncedUser;
   var applying = false;
+  var started = false;
 
   Future<void> signedInAs(AccountUser? user) async {
-    if (user?.id == syncedUser) return;
+    if (started && user?.id == syncedUser) return;
+    if (started) coachRest.value = null;
+    started = true;
     syncedUser = user?.id;
     sheetLibrary.value = const [];
     if (user == null) return;

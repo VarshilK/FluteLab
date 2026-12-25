@@ -31,6 +31,8 @@ class CoachRest {
 final coachRest = ValueNotifier<CoachRest?>(null);
 
 const usedUp = 'You have used today\'s questions. The coach is back tomorrow.';
+const usedUpSignIn =
+    'You have used today\'s questions. Sign in for more, or come back tomorrow.';
 
 Coach? Function() createCoach = () => null;
 

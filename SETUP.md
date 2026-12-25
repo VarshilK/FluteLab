@@ -24,7 +24,7 @@ iPhone builds need a Mac with Xcode. Angle Check is only in the web version for 
 
 ## Try the coach with the test server
 
-The test server gives canned answers, so no Anthropic account is needed. You need [Node.js](https://nodejs.org) 18 or later. In one terminal:
+The test server gives canned answers, so no Gemini key is needed. You need [Node.js](https://nodejs.org) 18 or later. In one terminal:
 
 ```
 node server/mock_coach.mjs
@@ -36,7 +36,7 @@ In another:
 flutter run -d chrome --dart-define=COACH_URL=http://localhost:8787/coach/chat
 ```
 
-Questions starting with `/fail`, `/cut` or `/slow` test a server error, a dropped connection and a slow answer. Each device gets 5 questions a day; restart the server to reset. Without `COACH_URL`, the coach shows "Coming soon".
+Questions starting with `/fail`, `/cut` or `/slow` test a server error, a dropped connection and a slow answer. Each device gets 5 questions a day; restart the server to reset. `COACH_URL` overrides the Supabase coach. Without either, the coach shows "Coming soon".
 
 On an Android emulator, use `http://10.0.2.2:8787/coach/chat` instead. A real phone needs your computer's network address, and Android and iPhone block plain `http` addresses unless you allow them for testing.
 
@@ -61,6 +61,34 @@ Until this is done, the app works without accounts and the sign-in screen says "
 
 What is saved to the account: the username and instrument, coach chats, and sheet music PDFs with their settings and last page. Audio and video are never saved.
 
+## Turn on the coach (Gemini)
+
+The coach runs as a Supabase Edge Function (`supabase/functions/coach`), so the Gemini key stays on Supabase and never goes in the app. Once accounts are connected, the app uses it automatically.
+
+1. In the SQL Editor, run all of `supabase/coach.sql`. It adds the daily question limits.
+2. Make a Gemini API key at aistudio.google.com (Get API key). In Google Cloud, set a budget alert or spending cap on the project that owns the key.
+3. With [Node.js](https://nodejs.org) installed, from the project folder:
+   ```
+   npx supabase login
+   npx supabase secrets set GEMINI_API_KEY=<your key> --project-ref cjsibvbefzokdkwuwutg
+   npx supabase functions deploy coach --no-verify-jwt --project-ref cjsibvbefzokdkwuwutg
+   ```
+   `--no-verify-jwt` is needed because signed-out students can ask too; the function checks sign-in itself.
+4. Ask the coach a question in the app. If it fails, open Edge Functions, coach, Logs in Supabase.
+
+Optional settings, each set the same way as the key (`npx supabase secrets set NAME=value ...`):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Which Gemini model answers |
+| `COACH_PER_USER` | 10 | Questions a day for each signed-in student |
+| `COACH_PER_DEVICE` | 3 | Questions a day for each signed-out device |
+| `COACH_PER_DAY` | 120 | Questions a day for everyone together, so one busy day cannot use up the budget |
+| `GEMINI_THINKING` | off | A thinking level such as `LOW`, if answers need more reasoning (costs more) |
+
+To test changes to the function: `node --test supabase/functions/coach/handler_test.ts`.
+
+
 ## Check your changes
 
 ```
@@ -80,7 +108,7 @@ flutter build web --release
 | `lib/features/` | One file for each page or tool |
 | `lib/coach/` | Ask Your Coach and its server connection |
 | `lib/account/` | Sign-in, the Supabase connection and saved coach chats |
-| `supabase/` | The database setup to run in Supabase |
+| `supabase/` | The database setup to run in Supabase, and the coach function (`functions/coach`) |
 | `lib/sheet/` | Sheet Music: uploaded pieces, page timing and PDF drawing |
 | `server/` | The test coach server |
 | `web/pose.js` | Body tracking in the browser |

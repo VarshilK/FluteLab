@@ -3,7 +3,11 @@ import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
 
-Stream<String> postLines(Uri url, String body) {
+Stream<String> postLines(
+  Uri url,
+  String body, [
+  Map<String, String> headers = const {},
+]) {
   final abort = web.AbortController();
   late final StreamController<String> lines;
   lines = StreamController(
@@ -15,7 +19,7 @@ Stream<String> postLines(Uri url, String body) {
               web.RequestInit(
                 method: 'POST',
                 headers:
-                    {'content-type': 'application/json'}.jsify()!
+                    {'content-type': 'application/json', ...headers}.jsify()!
                         as web.HeadersInit,
                 body: body.toJS,
                 signal: abort.signal,

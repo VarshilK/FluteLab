@@ -6,6 +6,7 @@ import 'package:flutelab/account/account_sync.dart';
 import 'package:flutelab/account/chat_store.dart';
 import 'package:flutelab/app/settings.dart';
 import 'package:flutelab/coach/coach.dart';
+import 'package:flutelab/coach/http_coach.dart';
 import 'package:flutelab/main.dart';
 import 'package:flutelab/sheet/sheet_music.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +30,10 @@ class FakeAccounts implements AccountService {
 
   @override
   bool get connected => true;
+
+  @override
+  String? get accessToken =>
+      user.value == null ? null : 'token-${user.value!.id}';
 
   @override
   Future<void> signInWithGoogle() async {
@@ -370,5 +375,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(fake.chats, isEmpty);
     expect(find.text('No saved chats yet'), findsOneWidget);
+  });
+
+  test('the coach is told the instrument and who is asking', () async {
+    final sent = <(String, Map<String, String>)>[];
+    final coach = HttpCoach(
+      Uri.parse('http://test/coach'),
+      'a' * 32,
+      post: (_, body, headers) {
+        sent.add((body, headers));
+        return Stream.fromIterable(['{"text":"Hi"}', '{"done":true}']);
+      },
+    );
+    final question = [CoachMessage.student('Hello')];
+    settings.instrument.value = Instrument.violin;
+    await coach.ask(question).drain<void>();
+    expect(sent.last.$1, contains('"instrument":"Violin"'));
+    expect(sent.last.$2.containsKey('authorization'), isFalse);
+
+    fake.signInAs('ryan');
+    await coach.ask(question).drain<void>();
+    expect(sent.last.$2['authorization'], 'Bearer token-u1');
+    settings.instrument.value = Instrument.flute;
+  });
+
+  test('signing in or out lifts a used-up limit', () async {
+    coachRest.value = CoachRest(
+      DateTime.now().add(const Duration(hours: 1)),
+      usedUp,
+    );
+    fake.signInAs('ryan');
+    expect(coachRest.value, isNull);
   });
 }

@@ -38,6 +38,9 @@ class SupabaseAccounts implements AccountService {
   @override
   bool get connected => true;
 
+  @override
+  String? get accessToken => _auth.currentSession?.accessToken;
+
   void _show(User? u) {
     if (u?.id == _user.value?.id) return;
     final data = u?.userMetadata ?? const {};

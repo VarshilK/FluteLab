@@ -3,14 +3,23 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../account/account.dart';
+import '../app/settings.dart';
 import 'coach.dart';
 import 'post_lines.dart';
 
-/// The server's address, set at build time with --dart-define=COACH_URL=...
+/// The server's address. --dart-define=COACH_URL=... overrides the Supabase
+/// coach function, for example to use the local test server.
 const coachUrl = String.fromEnvironment('COACH_URL');
 
+String get coachAddress => coachUrl.isNotEmpty
+    ? coachUrl
+    : supabaseConfigured
+    ? '$supabaseUrl/functions/v1/coach'
+    : '';
+
 Future<void> connectCoach() async {
-  if (coachUrl.isEmpty) return;
+  if (coachAddress.isEmpty) return;
   final saved = await SharedPreferences.getInstance();
   var device = saved.getString('coachDevice');
   if (device == null) {
@@ -30,11 +39,15 @@ Future<void> connectCoach() async {
   }
   coachRest.addListener(() async {
     final rest = coachRest.value;
-    if (rest == null) return;
+    if (rest == null) {
+      await saved.remove('coachRestUntil');
+      await saved.remove('coachRestMessage');
+      return;
+    }
     await saved.setString('coachRestUntil', rest.until.toIso8601String());
     await saved.setString('coachRestMessage', rest.message);
   });
-  final coach = HttpCoach(Uri.parse(coachUrl), device);
+  final coach = HttpCoach(Uri.parse(coachAddress), device);
   createCoach = () => coach;
 }
 
@@ -47,12 +60,18 @@ class HttpCoach implements Coach {
 
   final Uri url;
   final String device;
-  final Stream<String> Function(Uri url, String body) post;
+  final Stream<String> Function(
+    Uri url,
+    String body,
+    Map<String, String> headers,
+  )
+  post;
 
   @override
   Stream<String> ask(List<CoachMessage> conversation) async* {
     final body = jsonEncode({
       'device': device,
+      'instrument': settings.instrument.value.label,
       'messages': [
         for (final m in conversation)
           {
@@ -64,7 +83,12 @@ class HttpCoach implements Coach {
       ],
     });
     var done = false;
-    await for (final line in post(url, body)) {
+    final token = accounts.accessToken;
+    final headers = {
+      if (supabaseConfigured) 'apikey': supabaseKey,
+      if (token != null) 'authorization': 'Bearer $token',
+    };
+    await for (final line in post(url, body, headers)) {
       if (line.trim().isEmpty) continue;
       final event = jsonDecode(line);
       if (event is! Map) continue;
@@ -80,7 +104,8 @@ class HttpCoach implements Coach {
       if (event['done'] == true) {
         done = true;
         if (event['left'] == 0 && until != null) {
-          coachRest.value = CoachRest(until, usedUp);
+          final more = accounts.connected && !signedIn;
+          coachRest.value = CoachRest(until, more ? usedUpSignIn : usedUp);
         }
       }
     }
