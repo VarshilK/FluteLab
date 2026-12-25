@@ -7,6 +7,7 @@ import '../coach/coach_panel.dart';
 import '../vision/pose_camera.dart';
 import 'angle_page.dart';
 import 'scales_page.dart';
+import 'sheet_music_page.dart';
 
 class AdvancedToolsPage extends StatefulWidget {
   const AdvancedToolsPage({super.key});
@@ -18,6 +19,7 @@ class AdvancedToolsPage extends StatefulWidget {
 class _AdvancedToolsPageState extends State<AdvancedToolsPage> {
   static const _tools = [
     Tool('Scales Practice', Icons.music_note_outlined, ScalesPage.new),
+    Tool('Sheet Music', Icons.library_music_outlined, SheetMusicPage.new),
     Tool(
       'Angle Check',
       Icons.accessibility_new,
@@ -48,9 +50,10 @@ class _AdvancedToolsPageState extends State<AdvancedToolsPage> {
                     height: 112,
                     child: Row(
                       children: [
-                        Expanded(child: ToolTile(_tools[0])),
-                        const SizedBox(width: 12),
-                        Expanded(child: ToolTile(_tools[1])),
+                        for (final (i, t) in _tools.indexed) ...[
+                          if (i > 0) const SizedBox(width: 12),
+                          Expanded(child: ToolTile(t)),
+                        ],
                       ],
                     ),
                   ),
@@ -65,9 +68,10 @@ class _AdvancedToolsPageState extends State<AdvancedToolsPage> {
                           width: 280,
                           child: Column(
                             children: [
-                              Expanded(child: ToolTile(_tools[0], large: true)),
-                              const SizedBox(height: 16),
-                              Expanded(child: ToolTile(_tools[1], large: true)),
+                              for (final (i, t) in _tools.indexed) ...[
+                                if (i > 0) const SizedBox(height: 16),
+                                Expanded(child: ToolTile(t, large: true)),
+                              ],
                             ],
                           ),
                         ),

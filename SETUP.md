@@ -58,5 +58,6 @@ flutter build web --release
 | `lib/vision/` | Camera and body angles |
 | `lib/features/` | One file for each page or tool |
 | `lib/coach/` | Ask Your Coach and its server connection |
+| `lib/sheet/` | Sheet Music: uploaded pieces, page timing and PDF drawing |
 | `server/` | The test coach server |
 | `web/pose.js` | Body tracking in the browser |

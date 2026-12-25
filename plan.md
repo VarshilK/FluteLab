@@ -123,12 +123,24 @@ Three tabs: **Home · About · Advanced Tools** (named AI Training until Decembe
 - **Settings:** theme, A4 reference, sharps or flats, latency calibration, flute type (C or B foot), AI and privacy controls, "delete my data".
 
 ### Advanced Tools
-Three cards, each opening its own screen:
+Four cards, each opening its own screen:
 - **Scales Practice:** pick scale, octaves and tempo; get a count-in; play; see each note's pitch and timing; get a short coach summary.
 - **Angle Check:** guided setup, live angle readout, then a short summary.
+- **Sheet Music:** upload a PDF and read it full screen, with pages that flip by themselves at your tempo (below).
 - **Ask Your Coach:** ask any flute question in free text, optionally attaching a recent practice result.
 
 The camera and mic start only when the user presses Start. Each feature requests only its own permission, and a visible indicator shows when capture is active.
+
+### Sheet Music (in Advanced Tools)
+
+Students upload a PDF of their music and read it full screen while they play.
+
+- **Upload:** a PDF from the device. The app asks once: the title, whether the piece has repeats, D.S., D.C. or a coda, and, if it has none, the beats per measure and the number of measures.
+- **Automatic flipping:** only for pieces without repeats, since the page order of the others is not predictable. Each page lasts (measures / pages) x beats per measure x 60 / tempo seconds, taking the measures as spread evenly. A semi-transparent arrow flashes on the right for a measure or 2 seconds before each flip (never more than 40% of the page). Changing the tempo keeps the place on the page; a manual flip restarts the page timer.
+- **By hand, always:** tap the right or left side, swipe, use the arrow buttons, or the arrow and Page Up/Down keys (which page-turner pedals send). The auto flip switch is on the same screen.
+- **Screen:** the player fills the screen (browser full screen on the web, hidden system bars on phones) and keeps the screen awake.
+- **Stored only on this device, for now:** pieces last while the app is open. Saving them to an account is in 9.1.
+- **Later:** a test or practice mode that checks the notes played against the score. That needs the notes read off the PDF (optical music recognition), which is a separate project.
 
 ## 4. Architecture
 
@@ -478,6 +490,17 @@ Each phase ends with something testable. Phases 2 and 5 can run in parallel afte
 **Phase 7: flute detector and public release**
 - Train the flute model, upgrade the flute angle, then submit to the stores.
 
+### 9.1 Later: accounts with Supabase
+
+Not built yet. Planned so that uploaded sheet music, its settings and the last page are kept across devices.
+
+- **Sign-in:** Supabase Auth with email links, so there are no passwords to store.
+- **Files:** a private Storage bucket, `sheet-music`, with one folder per user. Row Level Security lets each user read and write only their own folder.
+- **Data:** a `pieces` table: `id`, `user_id`, `title`, `storage_path`, `pages`, `has_repeats`, `beats_per_measure`, `measures`, `bpm`, `last_page`, `updated_at`, also behind Row Level Security.
+- **Keys:** the app holds only the public anon key. The service key never goes in the app.
+- **Privacy:** only the PDFs and these settings are stored. Audio and video still never leave the device.
+- **Cost:** the free tier (500 MB database, 1 GB storage) covers early use.
+
 ## 10. Decisions
 
 **Decided**
@@ -634,6 +657,13 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - The metronome has no volume slider. It plays at full level and the phone or computer volume buttons control it. The saved volume setting is gone.
 - Angle Check note now reads "Video is stored only on this device".
 - Vibrato Scanner fills all four sections for every held note. A note without vibrato shows "None" pulses, "Steady", and the small pitch and loudness swings it measured, instead of "--". It also copes better with room noise: a note counts after 1 second, dropouts up to 0.15 seconds are allowed, and the evenness cut-off went from 0.5 to 0.4. On the Syrinx recording with added room noise and echo, readings with vibrato rose from 33 to 65. Straight test notes in the same noise were never called vibrato.
+
+### 2026-12-24: Sheet Music
+
+- New Sheet Music tool on Advanced Tools (section 3): PDF upload with the repeats question, a full-screen player with automatic flipping by tempo, a flashing arrow before each flip, manual flipping at any time and an auto flip switch.
+- New packages: `pdfrx` (draws PDFs on every platform, using PDFium; on the web it ships its own WebAssembly build), `file_picker` and `wakelock_plus`.
+- iOS minimum raised from 13 to 15 and macOS from 10.15 to 12, which `pdfrx` requires. Building the Windows app needs Windows Developer Mode.
+- Accounts with Supabase are planned for later (9.1).
 
 ### Audit issue status
 

@@ -240,7 +240,7 @@ void main() {
       for (final (tool, training) in [
         ('Metronome', false), ('Tuner', false), //
         ('Vibrato Scanner', false), ('Fingering Chart', false),
-        ('Scales Practice', true),
+        ('Scales Practice', true), ('Sheet Music', true),
       ]) {
         await open(tester, tool: tool, training: training, size: size);
         expect(tester.takeException(), isNull, reason: '$tool $size');
