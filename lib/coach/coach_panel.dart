@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../account/account.dart';
+import '../account/chat_store.dart';
 import 'coach.dart';
 
 const _suggestions = [
@@ -19,7 +21,7 @@ class CoachPanel extends StatefulWidget {
 }
 
 class _CoachPanelState extends State<CoachPanel> {
-  final _chat = CoachChat();
+  late final _chat = CoachChat(onAnswered: _save);
   final _input = TextEditingController();
   final _focus = FocusNode();
   final _scroll = ScrollController();
@@ -50,6 +52,23 @@ class _CoachPanelState extends State<CoachPanel> {
     _focus.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _save(CoachChat chat) => chatStore
+      .save(chat.toSaved())
+      .catchError((Object e) => debugPrint('Chat not saved: $e'));
+
+  Future<void> _showSaved() async {
+    final chosen = await showModalBottomSheet<SavedChat>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => const _SavedChats(),
+    );
+    if (chosen != null && mounted) {
+      _chat.open(chosen);
+      _toNewest();
+    }
   }
 
   void _toNewest() => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -109,11 +128,17 @@ class _CoachPanelState extends State<CoachPanel> {
                 ),
               ),
             ),
+            if (_chat.connected)
+              IconButton(
+                tooltip: 'Saved chats',
+                onPressed: _chat.answering ? null : _showSaved,
+                icon: const Icon(Icons.history),
+              ),
             if (_chat.messages.isNotEmpty)
               IconButton(
-                tooltip: 'Clear conversation',
+                tooltip: 'New chat',
                 onPressed: _chat.clear,
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(Icons.add_comment_outlined),
               )
             else if (!_chat.connected)
               Padding(
@@ -347,6 +372,145 @@ class _Bubble extends StatelessWidget {
                 message.text,
                 style: TextStyle(color: color, height: 1.4),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SavedChats extends StatefulWidget {
+  const _SavedChats();
+
+  @override
+  State<_SavedChats> createState() => _SavedChatsState();
+}
+
+class _SavedChatsState extends State<_SavedChats> {
+  final _store = chatStore;
+  List<SavedChat>? _chats;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _store.load().then(
+      (chats) {
+        if (mounted) setState(() => _chats = chats);
+      },
+      onError: (Object e) {
+        if (mounted) {
+          setState(() {
+            _chats = const [];
+            _error = e is AccountException
+                ? e.message
+                : 'Saved chats could not be loaded.';
+          });
+        }
+      },
+    );
+  }
+
+  Future<void> _delete(SavedChat chat) async {
+    try {
+      await _store.delete(chat.id);
+      setState(() => _chats = [...?_chats]..remove(chat));
+    } catch (e) {
+      setState(
+        () => _error = e is AccountException
+            ? e.message
+            : 'The chat could not be deleted.',
+      );
+    }
+  }
+
+  static String _when(DateTime t) {
+    final local = t.toLocal();
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[local.month - 1]} ${local.day}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final chats = _chats;
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(
+                'Saved chats',
+                style: theme.textTheme.titleLarge!.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (_error case final error?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                child: Text(
+                  error,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            if (chats == null)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (chats.isEmpty && _error == null)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 8, 24, 32),
+                child: Text('No saved chats yet'),
+              )
+            else
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final c in chats)
+                      ListTile(
+                        contentPadding: const EdgeInsets.only(
+                          left: 24,
+                          right: 8,
+                        ),
+                        title: Text(
+                          c.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        onTap: () => Navigator.of(context).pop(c),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _when(c.updated),
+                              style: TextStyle(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Delete chat',
+                              onPressed: () => _delete(c),
+                              icon: const Icon(Icons.delete_outline),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
           ],
         ),
       ),

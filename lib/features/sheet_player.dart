@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../account/account.dart';
 import '../app/full_screen.dart';
 import '../sheet/sheet_music.dart';
 
@@ -53,23 +54,29 @@ class _SheetPlayerState extends State<SheetPlayer>
     _ticker = createTicker(_tick);
     WakelockPlus.enable().catchError((_) {});
     enterFullScreen();
-    openSheet(_piece.bytes).then(
-      (document) {
-        if (mounted) {
-          setState(() => _document = document);
-        } else {
-          document.dispose();
-        }
-      },
-      onError: (_) {
-        if (mounted) setState(() => _error = 'This file could not be opened.');
-      },
-    );
+    _piece
+        .load()
+        .then(openSheet)
+        .then(
+          (document) {
+            if (mounted) {
+              setState(() => _document = document);
+            } else {
+              document.dispose();
+            }
+          },
+          onError: (_) {
+            if (mounted) {
+              setState(() => _error = 'This file could not be opened.');
+            }
+          },
+        );
   }
 
   @override
   void dispose() {
     _piece.lastPage = _page;
+    if (_piece.inAccount) accounts.updatePiece(_piece).catchError((_) {});
     _hide?.cancel();
     _ticker.dispose();
     _flash.dispose();

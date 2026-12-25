@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../account/account.dart';
+
 abstract class Coach {
   /// Streams the answer in pieces as it is written. The last message in
   /// [conversation] is the question.
@@ -47,6 +49,22 @@ class CoachMessage {
   CoachMessage.student(this.text, {this.attachment}) : fromStudent = true;
   CoachMessage.coach() : fromStudent = false, text = '', attachment = null;
 
+  CoachMessage.fromJson(Map<String, dynamic> json)
+    : fromStudent = json['role'] == 'student',
+      text = json['text'] as String? ?? '',
+      attachment = switch (json['attachment']) {
+        {'title': final String title, 'details': final String details} =>
+          PracticeResult(title, details),
+        _ => null,
+      };
+
+  Map<String, dynamic> toJson() => {
+    'role': fromStudent ? 'student' : 'coach',
+    'text': text,
+    if (attachment case final a?)
+      'attachment': {'title': a.title, 'details': a.details},
+  };
+
   final bool fromStudent;
   final PracticeResult? attachment;
   String text;
@@ -55,8 +73,14 @@ class CoachMessage {
 class CoachChat extends ChangeNotifier {
   static const maxLength = 500;
 
+  CoachChat({this.onAnswered});
+
+  /// Called after each complete answer, to save the chat.
+  final void Function(CoachChat chat)? onAnswered;
+
   final _coach = createCoach();
   final messages = <CoachMessage>[];
+  String id = newId();
   StreamSubscription<String>? _answer;
   String? error;
   bool canRetry = false;
@@ -116,6 +140,7 @@ class CoachChat extends ChangeNotifier {
           onDone: () {
             if (reply.text.isEmpty) error ??= 'The coach sent an empty answer.';
             stop();
+            if (reply.text.isNotEmpty) onAnswered?.call(this);
           },
           cancelOnError: true,
         );
@@ -133,12 +158,31 @@ class CoachChat extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Starts a new chat. The old one stays saved.
   void clear() {
     _answer?.cancel();
     _answer = null;
     error = null;
     messages.clear();
+    id = newId();
     notifyListeners();
+  }
+
+  void open(SavedChat saved) {
+    clear();
+    id = saved.id;
+    messages.addAll(saved.messages.map(CoachMessage.fromJson));
+    notifyListeners();
+  }
+
+  SavedChat toSaved() {
+    final first = messages.firstWhere((m) => m.fromStudent).text;
+    return SavedChat(
+      id: id,
+      title: first.length > 60 ? '${first.substring(0, 60)}...' : first,
+      messages: [for (final m in messages) m.toJson()],
+      updated: DateTime.now(),
+    );
   }
 
   @override

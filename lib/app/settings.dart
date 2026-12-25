@@ -5,6 +5,19 @@ import '../audio/clicks.dart';
 
 final settings = Settings();
 
+enum Instrument {
+  flute('Flute'),
+  clarinet('Clarinet'),
+  saxophone('Saxophone'),
+  trumpet('Trumpet'),
+  violin('Violin');
+
+  const Instrument(this.label);
+  final String label;
+
+  static Instrument? named(String? name) => values.asNameMap()[name];
+}
+
 class Settings {
   static const minA4 = 430, maxA4 = 450;
 
@@ -20,6 +33,8 @@ class Settings {
 
   final beatColors = ValueNotifier(false);
 
+  final instrument = ValueNotifier(Instrument.flute);
+
   Future<void> load() async {
     try {
       final saved = await SharedPreferences.getInstance();
@@ -31,6 +46,8 @@ class Settings {
           ClickSound.values.asNameMap()[saved.getString('clickSound')] ??
           ClickSound.click;
       beatColors.value = saved.getBool('beatColors') ?? false;
+      instrument.value =
+          Instrument.named(saved.getString('instrument')) ?? Instrument.flute;
     } catch (_) {
       // Storage can be blocked, for example in private browsing. Use defaults.
     }
@@ -40,6 +57,7 @@ class Settings {
     liveMarks.addListener(_save);
     clickSound.addListener(_save);
     beatColors.addListener(_save);
+    instrument.addListener(_save);
   }
 
   Future<void> _save() async {
@@ -51,6 +69,7 @@ class Settings {
       await saved.setBool('liveMarks', liveMarks.value);
       await saved.setString('clickSound', clickSound.value.name);
       await saved.setBool('beatColors', beatColors.value);
+      await saved.setString('instrument', instrument.value.name);
     } catch (_) {}
   }
 }

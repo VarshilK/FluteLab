@@ -490,16 +490,18 @@ Each phase ends with something testable. Phases 2 and 5 can run in parallel afte
 **Phase 7: flute detector and public release**
 - Train the flute model, upgrade the flute angle, then submit to the stores.
 
-### 9.1 Later: accounts with Supabase
+### 9.1 Accounts with Supabase
 
-Not built yet. Planned so that uploaded sheet music, its settings and the last page are kept across devices.
+The app side is built and tested against a local stand-in for Supabase. What remains is creating the Supabase project and Google sign-in keys (SETUP.md, Connect Supabase). Until then the app runs without accounts, as before.
 
-- **Sign-in:** Supabase Auth with email links, so there are no passwords to store.
-- **Files:** a private Storage bucket, `sheet-music`, with one folder per user. Row Level Security lets each user read and write only their own folder.
-- **Data:** a `pieces` table: `id`, `user_id`, `title`, `storage_path`, `pages`, `has_repeats`, `beats_per_measure`, `measures`, `bpm`, `last_page`, `updated_at`, also behind Row Level Security.
-- **Keys:** the app holds only the public anon key. The service key never goes in the app.
-- **Privacy:** only the PDFs and these settings are stored. Audio and video still never leave the device.
+- **Sign-in:** Google, or email and password. New accounts pick a username (3 to 30 letters, numbers, dots, dashes or underscores), checked for uniqueness before sign-up. Email accounts confirm their address. "Forgot password?" sends a reset link.
+- **Saved to the account:** the instrument, coach chats, and uploaded sheet music (the PDF in a private `sheet-music` bucket, plus its settings and last page in `pieces`). Everything is behind Row Level Security, so each user reaches only their own rows and files (`supabase/schema.sql`).
+- **Signed out:** coach chats are kept on the device (the last 30), and sheet music lasts until the app closes. Device chats are not moved into an account at sign-in.
+- **Instrument:** chosen in About, Settings (Flute, Clarinet, Saxophone, Trumpet, Violin) and remembered on the device. At sign-in the account's choice wins; a new account takes the device's.
+- **Keys:** the app holds only the publishable key, passed at build time. The secret key never goes in the app.
+- **Privacy:** audio and video still never leave the device.
 - **Cost:** the free tier (500 MB database, 1 GB storage) covers early use.
+- **Later:** headings and tool cards that change with the instrument (such as "Flute Studio").
 
 ## 10. Decisions
 
@@ -664,6 +666,14 @@ Detection thresholds, posture ranges and release targets in this plan are propos
 - New packages: `pdfrx` (draws PDFs on every platform, using PDFium; on the web it ships its own WebAssembly build), `file_picker` and `wakelock_plus`.
 - iOS minimum raised from 13 to 15 and macOS from 10.15 to 12, which `pdfrx` requires. Building the Windows app needs Windows Developer Mode.
 - Accounts with Supabase are planned for later (9.1).
+
+### 2026-12-24: Accounts (app side)
+
+- Sign-in screen (Google, email and password, account creation with a username, password reset) and an Account section in About.
+- Saved coach chats with a Saved chats list and a New chat button (replacing "Clear conversation").
+- Sheet music saved to the account when signed in, with tempo and last page.
+- Instrument setting, remembered on the device and in the account.
+- `supabase/schema.sql` for the database, `supabase_flutter` package, sign-in return link for Android and iOS, and the deploy workflow reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from repository variables.
 
 ### Audit issue status
 

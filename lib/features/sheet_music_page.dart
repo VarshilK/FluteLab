@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../account/account.dart';
 import '../app/full_screen.dart';
 import '../app/widgets.dart';
 import '../sheet/sheet_music.dart';
@@ -47,8 +48,22 @@ class _SheetMusicPageState extends State<SheetMusicPage> {
         ),
       );
       if (piece == null || !mounted) return;
-      sheetLibrary.value = [...sheetLibrary.value, piece];
-      _open(piece, fullScreen: false);
+      var kept = piece;
+      if (signedIn) {
+        try {
+          kept = await accounts.savePiece(piece);
+        } on AccountException catch (e) {
+          if (mounted) {
+            setState(
+              () => _error =
+                  '${e.message} It stays on this device until the app closes.',
+            );
+          }
+        }
+      }
+      if (!mounted) return;
+      sheetLibrary.value = [...sheetLibrary.value, kept];
+      _open(kept, fullScreen: false);
     } catch (_) {
       if (mounted) setState(() => _error = 'The file could not be read.');
     } finally {
@@ -64,10 +79,21 @@ class _SheetMusicPageState extends State<SheetMusicPage> {
     ).push(MaterialPageRoute<void>(builder: (_) => SheetPlayer(piece)));
   }
 
-  void _remove(SheetPiece piece) => sheetLibrary.value = [
-    for (final p in sheetLibrary.value)
-      if (p != piece) p,
-  ];
+  Future<void> _remove(SheetPiece piece) async {
+    setState(() => _error = null);
+    if (piece.inAccount) {
+      try {
+        await accounts.deletePiece(piece);
+      } on AccountException catch (e) {
+        if (mounted) setState(() => _error = e.message);
+        return;
+      }
+    }
+    sheetLibrary.value = [
+      for (final p in sheetLibrary.value)
+        if (p != piece) p,
+    ];
+  }
 
   @override
   Widget build(BuildContext context) => ToolPage(

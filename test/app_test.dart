@@ -192,6 +192,8 @@ void main() {
     await tester.pumpAndSettle();
     final context = tester.element(find.text('Team'));
     expect(Theme.of(context).brightness, Brightness.light);
+    await tester.ensureVisible(find.byTooltip('Raise tuning reference'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Raise tuning reference'));
     await tester.pump();
     expect(find.text('A = 441 Hz'), findsOneWidget);
@@ -350,7 +352,7 @@ void main() {
     expect(find.text('Give me a 15 minute warm-up'), findsOneWidget);
     expect(find.textContaining('not connected yet'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
-    await tester.tap(find.byTooltip('Clear conversation'));
+    await tester.tap(find.byTooltip('New chat'));
     await tester.pumpAndSettle();
     expect(find.text('What are you working on?'), findsOneWidget);
   });

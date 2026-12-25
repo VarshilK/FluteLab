@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../account/account.dart';
+import '../account/sign_in_page.dart';
 import '../app/metronome_settings.dart';
 import '../app/settings.dart';
 import '../app/widgets.dart';
@@ -22,6 +24,9 @@ class AboutPage extends StatelessWidget {
     return SectionPage(
       title: 'About',
       children: [
+        heading('Account'),
+        const _AccountCard(),
+        const SizedBox(height: 28),
         heading('Team'),
         const Card(
           child: Column(
@@ -53,6 +58,21 @@ class AboutPage extends StatelessWidget {
                     ],
                     selected: {mode},
                     onSelectionChanged: (s) => settings.theme.value = s.first,
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              ValueListenableBuilder(
+                valueListenable: settings.instrument,
+                builder: (context, instrument, _) => _Setting(
+                  'Instrument',
+                  DropdownButton(
+                    value: instrument,
+                    items: [
+                      for (final i in Instrument.values)
+                        DropdownMenuItem(value: i, child: Text(i.label)),
+                    ],
+                    onChanged: (i) => settings.instrument.value = i!,
                   ),
                 ),
               ),
@@ -149,4 +169,79 @@ class _Setting extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _AccountCard extends StatefulWidget {
+  const _AccountCard();
+
+  @override
+  State<_AccountCard> createState() => _AccountCardState();
+}
+
+class _AccountCardState extends State<_AccountCard> {
+  String? _error;
+
+  Future<void> _signOut() async {
+    setState(() => _error = null);
+    try {
+      await accounts.signOut();
+    } on AccountException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ValueListenableBuilder(
+      valueListenable: accounts.user,
+      builder: (context, user, _) => Card(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (user == null)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 6,
+                ),
+                leading: Icon(
+                  Icons.account_circle_outlined,
+                  color: colors.primary,
+                ),
+                title: const Text('Sign in to save music and chats'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const SignInPage()),
+                ),
+              )
+            else
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 6,
+                ),
+                leading: ExcludeSemantics(
+                  child: CircleAvatar(
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.onPrimaryContainer,
+                    child: Text(user.label.substring(0, 1).toUpperCase()),
+                  ),
+                ),
+                title: Text(user.label),
+                trailing: TextButton(
+                  onPressed: _signOut,
+                  child: const Text('Sign out'),
+                ),
+              ),
+            if (_error case final error?)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                child: Text(error, style: TextStyle(color: colors.error)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
