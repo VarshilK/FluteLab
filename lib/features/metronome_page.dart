@@ -295,7 +295,10 @@ class _MetronomePageState extends State<MetronomePage>
               ),
               const SizedBox(height: 8),
               _row('Sound', const ClickSoundPicker()),
-              _row('Change color on each click', const BeatColorsSwitch()),
+              _row(
+                'Change color on each click (EPILEPSY WARNING)',
+                const BeatColorsSwitch(),
+              ),
             ],
           ),
         ),

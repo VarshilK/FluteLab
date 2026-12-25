@@ -89,7 +89,7 @@ class AboutPage extends StatelessWidget {
               const _Setting('Metronome sound', ClickSoundPicker()),
               const Divider(height: 1),
               const _Setting(
-                'Metronome changes color on each click',
+                'Metronome changes color on each click (EPILEPSY WARNING)',
                 BeatColorsSwitch(),
               ),
             ],

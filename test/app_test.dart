@@ -295,6 +295,10 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pump(const Duration(milliseconds: 20));
     expect(settings.beatColors.value, isTrue);
+    expect(
+      find.text('Change color on each click (EPILEPSY WARNING)'),
+      findsOneWidget,
+    );
     final seen = <Color>{plain};
     for (var beat = 0; beat < 4; beat++) {
       player.at = Duration(milliseconds: beat * 750 + 10);
